@@ -39,7 +39,7 @@ logger = get_logger(__name__)
 
 
 @router.get("/health", response_model=HealthResponse)
-async def health_check():
+async def health_check() -> HealthResponse:
     """Liveness/readiness check."""
     return HealthResponse(
         status="healthy",
@@ -54,7 +54,7 @@ async def predict(
     image: Annotated[UploadFile, File(...)],
     db: Annotated[AsyncSession, Depends(get_db)],
     request: Request,
-):
+) -> DiagnosisResponse:
     """Run disease diagnosis on uploaded image."""
     # Validate file size
     image_bytes = await image.read()
@@ -134,7 +134,7 @@ async def predict(
 async def submit_feedback(
     feedback: FeedbackSchema,
     db: Annotated[AsyncSession, Depends(get_db)],
-):
+) -> dict[str, str]:
     """Submit farmer feedback on a prediction."""
     new_feedback = FeedbackModel(
         id=str(uuid.uuid4()),
@@ -152,7 +152,7 @@ async def get_history(
     db: Annotated[AsyncSession, Depends(get_db)],
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
-):
+) -> PredictionHistoryResponse:
     """Retrieve prediction history."""
     total = await db.scalar(select(func.count(PredictionModel.id)))
 

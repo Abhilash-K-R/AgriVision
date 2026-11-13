@@ -8,7 +8,8 @@ import uuid
 from contextvars import ContextVar
 
 from fastapi import Request
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.responses import Response
 
 # Context variable for request ID
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
@@ -58,7 +59,9 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
     Adds X-Request-ID header to responses and stores ID in context.
     """
 
-    async def dispatch(self, request: Request, call_next):
+    async def dispatch(
+        self, request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
         # Generate or extract request ID
         request_id = request.headers.get("X-Request-ID")
         if not request_id:

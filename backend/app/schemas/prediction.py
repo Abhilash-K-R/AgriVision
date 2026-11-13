@@ -6,7 +6,7 @@ Defines request/response models for the /predict, /feedback, and /history endpoi
 from datetime import datetime
 from enum import Enum
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 
 class DiseaseClass(str, Enum):
@@ -36,7 +36,7 @@ class PredictionRequest(BaseModel):
 
     @field_validator("image_size_bytes")
     @classmethod
-    def validate_image_size(cls, v: int, info) -> int:
+    def validate_image_size(cls, v: int, info: ValidationInfo) -> int:
         """Validate image size against maximum allowed."""
         # This will be checked against settings in the endpoint
         return v
