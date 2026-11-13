@@ -6,9 +6,12 @@
 - **License:** Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
 - **Target Crop:** Solanum lycopersicum (Tomato)
 - **Target Classes for v1:**
-  1. `Tomato_Early_blight` (Fungal pathogen: *Alternaria solani*)
-  2. `Tomato_Late_blight` (Oomycete pathogen: *Phytophthora infestans*)
-  3. `Tomato_healthy` (Healthy reference foliage)
+  1. `Tomato_Early_blight` (Fungal pathogen: *Alternaria solani*) — 1,000 images
+  2. `Tomato_Late_blight` (Oomycete pathogen: *Phytophthora infestans*) — 1,909 images
+  3. `Tomato_healthy` (Healthy reference foliage) — 1,591 images
+  - **Total Target Corpus:** 4,500 images
+- **Download Date:** 2026-11-07
+- **Out-of-Scope Rejection Suite:** 300 non-tomato leaf images (150 pepper, 150 potato) in `ml/data/out_of_scope_eval/` for OOD validation.
 
 ## 2. Leak-Free Partitioning Strategy
 - **Seed:** Fixed deterministic seed `42` across Python, NumPy, and PyTorch.

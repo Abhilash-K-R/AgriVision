@@ -79,3 +79,12 @@
 - Work is on feature branch `fix/typescript-package-upgrade-20261107195947`; no push or deployment was performed.
 - TypeScript moved from 5.6.2 through 5.9.3 and 6.0.3 to 7.0.2. React 18 moved to 19, Vite 5 to 8, and compatible patch/minor updates were applied to the other scanned groups. Tailwind remains on 3.4.19 to preserve the existing browser floor after Tailwind 4's required migration failed.
 - The post-upgrade TypeScript compile, local production build, and three route tests pass. Runtime comparison is inconclusive because its clean `npm ci` fails on a package-lock `picomatch` mismatch. The existing lint script also has no ESLint flat config and was already unconfigured before this upgrade.
+
+
+## Production Transition & Reconciliation (2026-11-13)
+- **Branch:** `feat/package-1-engineering-gate` (branched from `dev`).
+- **Harmonized Confidence Threshold:** Confirmed operational threshold `0.70` across `config.py`, `docs/PRD.md`, `docs/model-card.md`, and ADR 0006.
+- **Fail-Fast Database Contract:** Updated `backend/app/api/router.py` to raise HTTP 503 in `production` environment when DB is unavailable, while retaining graceful warning fallback in `development`. `/health` now actively probes the database via `SELECT 1`.
+- **Dataset Provenance & Documentation:** Authored `docs/data/README.md` and updated `ml/README.md` with verified class counts (Healthy: 1,591, Early Blight: 1,000, Late Blight: 1,909, Total: 4,500), download date (2026-11-07), CC BY-SA 4.0 license, and quarantined 300-image out-of-scope rejection suite.
+- **CI Workflow Restored:** Re-enabled `.github/` in `.gitignore` and restored `.github/workflows/ci.yml` running backend Ruff, Mypy, and Pytest alongside frontend `npm ci`, typecheck, and build.
+- **ADR Authored:** `docs/adr/0010-fail-fast-production-database-contract-and-ci-restoration.md`.

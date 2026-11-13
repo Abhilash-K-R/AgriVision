@@ -39,12 +39,25 @@ logger = get_logger(__name__)
 
 
 @router.get("/health", response_model=HealthResponse)
-async def health_check() -> HealthResponse:
-    """Liveness/readiness check."""
+async def health_check(
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> HealthResponse:
+    """Liveness/readiness check with genuine database connectivity probe."""
+    db_ok = False
+    try:
+        await db.execute(select(1))
+        db_ok = True
+    except Exception as e:
+        logger.warning(f"Database health check probe failed: {e}")
+        db_ok = False
+
+    is_prod = settings.environment.lower() in ("production", "prod")
+    status_str = "healthy" if (not is_prod or db_ok) else "degraded"
+
     return HealthResponse(
-        status="healthy",
+        status=status_str,
         model_loaded=True,
-        database_connected=True,
+        database_connected=db_ok,
     )
 
 
@@ -123,7 +136,15 @@ async def predict(
             db.add(prediction)
             await db.commit()
         except Exception as e:
-            logger.warning(f"Could not persist prediction to database: {e}")
+            if settings.environment.lower() in ("production", "prod"):
+                logger.error(f"Database write failure in production: {e}")
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Database unavailable for storing prediction",
+                ) from e
+            logger.warning(
+                f"Could not persist prediction to database (dev fallback active): {e}"
+            )
 
     return DiagnosisResponse(
         prediction_id=pred_id,
@@ -143,14 +164,25 @@ async def submit_feedback(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, str]:
     """Submit farmer feedback on a prediction."""
-    new_feedback = FeedbackModel(
-        id=str(uuid.uuid4()),
-        prediction_id=feedback.prediction_id,
-        is_correct=feedback.is_correct,
-        notes=feedback.notes,
-    )
-    db.add(new_feedback)
-    await db.commit()
+    try:
+        new_feedback = FeedbackModel(
+            id=str(uuid.uuid4()),
+            prediction_id=feedback.prediction_id,
+            is_correct=feedback.is_correct,
+            notes=feedback.notes,
+        )
+        db.add(new_feedback)
+        await db.commit()
+    except Exception as e:
+        if settings.environment.lower() in ("production", "prod"):
+            logger.error(f"Feedback persist failed in production: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Database unavailable for storing feedback",
+            ) from e
+            logger.warning(
+                f"Could not persist feedback to database (dev fallback active): {e}"
+            )
     return {"message": "Feedback submitted successfully"}
 
 
@@ -161,16 +193,29 @@ async def get_history(
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> PredictionHistoryResponse:
     """Retrieve prediction history."""
-    total = await db.scalar(select(func.count(PredictionModel.id)))
+    try:
+        total = await db.scalar(select(func.count(PredictionModel.id)))
 
-    stmt = (
-        select(PredictionModel)
-        .order_by(PredictionModel.timestamp.desc())
-        .offset((page - 1) * page_size)
-        .limit(page_size)
-    )
-    result = await db.execute(stmt)
-    predictions = result.scalars().all()
+        stmt = (
+            select(PredictionModel)
+            .order_by(PredictionModel.timestamp.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        result = await db.execute(stmt)
+        predictions = result.scalars().all()
+    except Exception as e:
+        if settings.environment.lower() in ("production", "prod"):
+            logger.error(f"History retrieval failed in production: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Database unavailable for retrieving history",
+            ) from e
+            logger.warning(
+                f"Could not retrieve history from database (dev fallback active): {e}"
+            )
+        total = 0
+        predictions = []
 
     return PredictionHistoryResponse(
         predictions=[
