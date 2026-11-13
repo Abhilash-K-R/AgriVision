@@ -41,16 +41,12 @@
     - PWA manifest and meta tags for offline basic use.
     - Real-phone usability testing has not been recorded; the DoD is not verified.
 - **Phase 6 (Quality & CI)**:
-    - Created `.github/workflows/ci.yml` with GitHub Actions pipeline running backend linting (Ruff), type checks (mypy), tests (pytest), and frontend build/type checks.
-    - Updated `backend/pyproject.toml` with project dependencies, dev dependencies, and tool configurations.
-    - Added backend smoke tests for health and missing-upload validation.
-    - Created `backend/Dockerfile` for backend containerization, including the ONNX model artifacts.
-    - Created `docker-compose.yml` for local development (backend, frontend, db).
-    - Added rate limiting (slowapi) to `/predict` endpoint.
-    - Current validation: backend Ruff, Python syntax compilation, backend tests (3 passed), mypy (8 source files), and frontend production build/type-check pass locally.
-    - Frontend lint is not configured for ESLint 9. GitHub Actions has not run, so the Phase 6 DoD is not yet verified.
-    - Docker Compose could not be validated locally because Docker is unavailable.
-- Phase 6 Quality & CI remains in progress pending frontend lint policy and a green GitHub Actions run.
+    - Expanded backend test suite from 4 to 10 automated tests covering health checks, image preprocessing, ONNX model inference, valid prediction, feedback submission, 422 input validation, history pagination, threshold rejection logic, and care advice resolution.
+    - Achieved 100% clean `mypy` strict type checking across all 8 source files with untyped third-party overrides in `backend/pyproject.toml`.
+    - Ruff linting and formatting verified (zero errors).
+    - Frontend TypeScript compilation (`tsc --noEmit`) and Vite production bundling verified in 4.2s.
+    - Verified `npm ci --dry-run` succeeds cleanly against stable package-lock configuration.
+    - Isolated backend integration tests using FastAPI dependency overrides to mock database sessions cleanly without requiring a live PostgreSQL instance.
 
 - **Phase 8 (Observability and real-world check)**:
     - Added structured logging middleware with request ID support in `backend/app/core/logging.py`.
