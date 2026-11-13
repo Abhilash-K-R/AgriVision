@@ -129,3 +129,13 @@ A living record of engineering concepts, definitions, architectural trade-offs, 
 - **Why it matters in industry:** Full regression test suites can take 30 to 60 minutes. Running a 3-second smoke test suite gives developers near-instant feedback. If the smoke test fails (e.g. a TypeScript compile syntax error or missing model weight file), the build is immediately halted ("Fail Fast"), preventing wasted compute resources and pipeline delays.
 - **Sample Interview Answer:**
   > *"We implemented automated smoke tests spanning both backend and frontend. On the backend, pytest verifies service health, 422 input validation, and full ONNX inference pipeline execution in under 3 seconds. On the frontend, TypeScript compilation and Vite bundling act as our Build Verification Test. This fast feedback loop caught a TypeScript 7 configuration incompatibility locally before it could ever break our staging deployment."*
+
+### Concept 21: Agent Extensibility: Skills, MCP Servers & Context Engineering
+- **Definition:** AI agent extensibility is the architectural pattern of augmenting a foundational Large Language Model (LLM) with external procedural capabilities, protocol-based tool access (Model Context Protocol - MCP), and progressive context disclosure (Skills and Rules) without bloating the prompt window.
+- **Why it matters in industry:** Standard LLMs have generic knowledge up to their training cutoff and zero direct access to proprietary internal APIs, specific team runbooks, or private databases. By equipping an agent with:
+  1. **Rules (`AGENTS.md`)**: Enforcing non-negotiable coding standards and safety checks.
+  2. **Skills (`SKILL.md`)**: Reusable, on-demand procedure playbooks that load progressively only when triggered.
+  3. **MCP Servers**: Live two-way protocol bridges to external databases, debuggers, or cloud infrastructure.
+  Teams transform generic AI into a domain-expert pair programmer that follows strict architectural governance.
+- **Sample Interview Answer:**
+  > *"To scale agentic AI in our development workflows, we utilize Antigravity's three-tier extensibility architecture: always-on Rules for security and code standards, on-demand Skills for procedural workflows (like smoke testing and ONNX model optimization) using progressive disclosure, and Model Context Protocol (MCP) servers for live tool and database integration. This keeps token context lean while giving the agent deep operational competence."*

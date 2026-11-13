@@ -95,27 +95,38 @@ async def predict(
         },
     )
 
-    # Persist to database
-    prediction = PredictionModel(
-        id=str(uuid.uuid4()),
-        disease_class=result_class,
-        confidence=result_conf,
-        rejected=rejected,
-        rejection_reason="Confidence too low" if rejected else None,
-        care_advice=care_advice,
-        image_hash=img_hash,
-    )
-    db.add(prediction)
-    await db.commit()
+    pred_id = str(uuid.uuid4())
+    from datetime import datetime, timezone
+
+    ts = datetime.now(timezone.utc)
+    rejection_msg = "Confidence too low" if rejected else None
+
+    # Persist to database if available
+    if db is not None:
+        try:
+            prediction = PredictionModel(
+                id=pred_id,
+                disease_class=result_class,
+                confidence=result_conf,
+                rejected=rejected,
+                rejection_reason=rejection_msg,
+                care_advice=care_advice,
+                image_hash=img_hash,
+                timestamp=ts,
+            )
+            db.add(prediction)
+            await db.commit()
+        except Exception as e:
+            logger.warning(f"Could not persist prediction to database: {e}")
 
     return DiagnosisResponse(
-        prediction_id=prediction.id,
+        prediction_id=pred_id,
         disease_class=result_class,
         confidence=result_conf,
         rejected=rejected,
-        rejection_reason=prediction.rejection_reason,
+        rejection_reason=rejection_msg,
         care_advice=care_advice,
-        timestamp=prediction.timestamp,
+        timestamp=ts,
     )
 
 
@@ -143,7 +154,6 @@ async def get_history(
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ):
     """Retrieve prediction history."""
-
     total = await db.scalar(select(func.count(PredictionModel.id)))
 
     stmt = (

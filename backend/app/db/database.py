@@ -6,9 +6,12 @@ Provides async SQLAlchemy setup for Neon PostgreSQL.
 from collections.abc import AsyncGenerator
 
 from backend.app.core.config import settings
+from backend.app.core.logging import get_logger
 from backend.app.db.models import Base
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
+
+logger = get_logger(__name__)
 
 
 # Convert PostgreSQL URL to async format if needed
@@ -41,9 +44,6 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """Dependency for getting database session.
 
     Yields async database session and ensures cleanup.
-
-    Yields:
-        AsyncSession: Database session
     """
     async with AsyncSessionLocal() as session:
         try:
@@ -61,8 +61,14 @@ async def create_tables() -> None:
 
     This should be run on application startup.
     """
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    try:
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+    except Exception as e:
+        logger.warning(
+            f"Database connection skipped during startup: {e}. "
+            "Running in local fallback mode without active PostgreSQL database."
+        )
 
 
 async def drop_tables() -> None:
