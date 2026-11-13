@@ -139,3 +139,21 @@ A living record of engineering concepts, definitions, architectural trade-offs, 
   Teams transform generic AI into a domain-expert pair programmer that follows strict architectural governance.
 - **Sample Interview Answer:**
   > *"To scale agentic AI in our development workflows, we utilize Antigravity's three-tier extensibility architecture: always-on Rules for security and code standards, on-demand Skills for procedural workflows (like smoke testing and ONNX model optimization) using progressive disclosure, and Model Context Protocol (MCP) servers for live tool and database integration. This keeps token context lean while giving the agent deep operational competence."*
+
+### Concept 22: Mocking and Dependency Overrides in Fast, Deterministic Unit/Integration Testing
+- **Definition:** Replacing external, stateful dependencies (such as cloud databases or network sockets) with in-memory test doubles during automated testing via frameworks like FastAPI's `app.dependency_overrides`.
+- **Why it matters in industry:** Tests that rely on live production or local database servers are brittle, slow, and prone to spurious failures caused by network timeouts or unseeded state. Decoupling database calls with mock sessions allows the test suite to execute in milliseconds, run reliably in any isolated CI environment without provisioning PostgreSQL, and verify error-handling paths deterministically.
+- **Sample Interview Answer:**
+  > *"To ensure our test suite runs fast and deterministically in CI, we used FastAPI's `dependency_overrides` to swap the live PostgreSQL session with an asynchronous mock. This allowed us to verify prediction logic, schema validations, and history pagination across 10 automated test cases in under 15 seconds without requiring an external database cluster."*
+
+### Concept 23: Strict Static Typing & Handling Untyped Third-Party Modules in mypy
+- **Definition:** Enforcing full type annotations across all internal source modules (`strict = true`) while using targeted configuration overrides for external libraries that lack inline type hints (`py.typed` markers).
+- **Why it matters in industry:** In dynamic languages like Python, subtle `NoneType` and signature bugs cause production crashes. Strict mypy catching missing parameters and return types prevents runtime exceptions before deployment. For third-party C/C++ libraries like `onnxruntime` that do not bundle type stubs, targeted `[[tool.mypy.overrides]]` maintain strict standards internally without breaking the pipeline on external code.
+- **Sample Interview Answer:**
+  > *"We enforce strict static type analysis with mypy across our entire backend. When third-party packages like `onnxruntime` lack PEP 561 stub markers, rather than weakening our global type safety, we configure scoped overrides in `pyproject.toml`. This caught multiple missing return type annotations while maintaining 100% type rigor across our domain logic."*
+
+### Concept 24: Graceful UI Feedback for Cloud Cold Starts
+- **Definition:** Providing progressive, transparent visual cues in the user interface when an asynchronous operation takes longer than expected due to serverless instance hibernation.
+- **Why it matters in industry:** Free-tier cloud providers (like Render or AWS Lambda) spin down idle containers to zero. When a farmer makes a request after a period of inactivity, the server experiences a 30–60 second cold start. Without visual feedback, the user assumes the application is broken and abandons it. A delayed status message ("Connecting to cloud service. If the server was idle, it may take a few seconds to wake up.") preserves user trust and directly addresses real-world hosting constraints.
+- **Sample Interview Answer:**
+  > *"When deploying on serverless free tiers, cold starts are an unavoidable operational reality. In AgriVision, we address this directly in the frontend by adding a progressive loading timer in our `LoadingSpinner` component. If inference takes longer than 3.5 seconds, the UI informs the user that the cloud service is waking up, managing expectations and preventing user drop-off."*
