@@ -39,6 +39,7 @@ agrivision/
 ├── docs/                      # Technical documentation & architectural decision records
 │   ├── PROJECT_PLAN.md        # Comprehensive phase roadmap & Definitions of Done
 │   ├── PROGRESS.md            # Active phase tracker
+│   ├── PRESENTATION.md        # 5-minute live demo script & panel defense Q&A
 │   ├── LEARNING_LOG.md        # Engineering concepts & interview preparation
 │   └── adr/                   # Architecture Decision Records (ADRs)
 ├── ml/                        # ML pipeline: data ingestion, training, ONNX export
@@ -100,8 +101,7 @@ docker compose up -d
 
 # Or run locally
 # Start backend
-cd backend
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
 
 # Start frontend (in another terminal)
 cd frontend
