@@ -71,6 +71,7 @@ async def predict(
     img_hash = service.compute_image_hash(image_bytes)
 
     predicted_class, confidence = service.predict(image_bytes)
+    probabilities = service.get_all_probabilities(image_bytes)
     rejected = service.should_reject(confidence)
 
     try:
@@ -79,10 +80,7 @@ async def predict(
         result_class = None
         rejected = True
 
-    if rejected:
-        result_class = None
-    result_conf = confidence if not rejected else None
-    care_advice = service.get_care_advice(result_class) if result_class else None
+    care_advice = service.get_care_advice(result_class.value) if result_class else None
 
     # Log prediction details with request ID
     logger.info(
@@ -99,15 +97,23 @@ async def predict(
     from datetime import datetime, timezone
 
     ts = datetime.now(timezone.utc)
-    rejection_msg = "Confidence too low" if rejected else None
+    rejection_msg = (
+        (
+            f"Confidence ({round(confidence * 100)}%) is below our "
+            f"{int(settings.confidence_threshold * 100)}% certainty threshold. "
+            "Ensure good lighting and focus on a single leaf."
+        )
+        if rejected
+        else None
+    )
 
     # Persist to database if available
     if db is not None:
         try:
             prediction = PredictionModel(
                 id=pred_id,
-                disease_class=result_class,
-                confidence=result_conf,
+                disease_class=result_class.value if result_class else None,
+                confidence=confidence,
                 rejected=rejected,
                 rejection_reason=rejection_msg,
                 care_advice=care_advice,
@@ -122,10 +128,11 @@ async def predict(
     return DiagnosisResponse(
         prediction_id=pred_id,
         disease_class=result_class,
-        confidence=result_conf,
+        confidence=confidence,
         rejected=rejected,
         rejection_reason=rejection_msg,
         care_advice=care_advice,
+        probabilities=probabilities,
         timestamp=ts,
     )
 

@@ -132,6 +132,17 @@ class InferenceService:
 
         return img_array
 
+    def _extract_probabilities(self, outputs: list[np.ndarray]) -> np.ndarray:
+        """Extract and normalize probabilities with softmax fallback."""
+        raw = np.asarray(outputs[0][0], dtype=np.float32)
+        if np.isclose(float(np.sum(raw)), 1.0, atol=1e-2) and bool((raw >= 0).all()):
+            return raw
+        exp_logits = np.exp(raw - np.max(raw))
+        probs: np.ndarray = np.asarray(
+            exp_logits / np.sum(exp_logits), dtype=np.float32
+        )
+        return probs
+
     def predict(self, image_bytes: bytes) -> tuple[str, float]:
         """Run inference on image bytes.
 
@@ -153,7 +164,7 @@ class InferenceService:
         outputs = self.session.run([self.output_name], {self.input_name: input_tensor})
 
         # Get probabilities
-        probabilities = outputs[0][0]
+        probabilities = self._extract_probabilities(outputs)
         predicted_idx = int(np.argmax(probabilities))
         confidence = float(np.max(probabilities))
 
@@ -168,6 +179,22 @@ class InferenceService:
         )
 
         return predicted_class, confidence
+
+    def get_all_probabilities(self, image_bytes: bytes) -> dict[str, float]:
+        """Return the probability distribution across all disease classes."""
+        if self.session is None:
+            raise RuntimeError("Model not loaded")
+        if self.input_name is None or self.output_name is None:
+            raise RuntimeError("Model input/output names are unavailable")
+
+        input_tensor = self.preprocess_image(image_bytes)
+        outputs = self.session.run([self.output_name], {self.input_name: input_tensor})
+        probabilities = self._extract_probabilities(outputs)
+        return {
+            DISEASE_CLASSES[i]: float(p)
+            for i, p in enumerate(probabilities)
+            if i in DISEASE_CLASSES
+        }
 
     def should_reject(self, confidence: float) -> bool:
         """Check if prediction should be rejected due to low confidence.

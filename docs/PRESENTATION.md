@@ -90,3 +90,4 @@ Follow this exact sequence when showing the live application to an interviewer, 
 > 2. **DoS Protection:** IP-based rate limiting via `slowapi` capping prediction requests at 5 calls per minute.
 > 3. **Privacy by Design:** Raw user photos are never saved to disk or database; only SHA-256 image hashes are persisted.
 > 4. **No Hardcoded Secrets:** Configuration is strictly injected via environment variables through `pydantic-settings`."*
+

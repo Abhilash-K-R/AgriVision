@@ -7,6 +7,7 @@ export interface DiagnosisResponse {
   rejected: boolean;
   rejection_reason?: string | null;
   care_advice?: string | null;
+  probabilities?: Record<string, number> | null;
   timestamp: string;
 }
 

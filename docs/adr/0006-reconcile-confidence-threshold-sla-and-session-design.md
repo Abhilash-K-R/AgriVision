@@ -30,3 +30,4 @@ During our architecture alignment audit, we identified three discrepancies betwe
 ## Consequences
 - **Positive:** Eliminates architectural drift, sets honest expectations for evaluators and interviewers, and protects user privacy.
 - **Negative:** Softmax thresholding remains a heuristic that can be fooled by high-confidence out-of-distribution inputs (e.g. non-leaf objects); real field data is required for advanced anomaly detection in v2.
+

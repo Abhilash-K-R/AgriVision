@@ -80,6 +80,10 @@ class DiagnosisResponse(BaseModel):
         default=None,
         description="Treatment advice for the predicted disease",
     )
+    probabilities: dict[str, float] | None = Field(
+        default=None,
+        description="Full probability distribution across all candidate classes",
+    )
     timestamp: datetime = Field(
         default_factory=datetime.utcnow,
         description="Prediction timestamp",
