@@ -32,7 +32,7 @@
 1. **The Lab-to-Farm Domain Gap:** PlantVillage images feature clean, uniform laboratory backgrounds. Real farm photos taken under variable natural sunlight, shadows, or with complex soil/weed backgrounds may result in lower confidence or misclassification.
 2. **Out-of-Scope Inputs:** The model is trained *strictly* on tomato leaves. Uploading non-tomato plants, animals, or random objects will still yield a classification score due to softmax normalization.
 3. **Mitigations in AgriVision v1:**
-   - **Confidence Threshold:** Predictions below 75% confidence trigger an out-of-scope / low-confidence rejection warning advising the user to retake the photo.
+   - **Confidence Threshold:** Predictions below 70% confidence (0.70 operational threshold configured in `backend/app/core/config.py`) trigger an out-of-scope / low-confidence rejection warning advising the user to retake the photo in clearer lighting.
    - **Feedback Loop:** Farmers can submit correction feedback via the web interface to collect real-world failure cases for v2 retraining.
 
 ---

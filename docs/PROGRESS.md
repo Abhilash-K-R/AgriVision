@@ -14,6 +14,9 @@
     - Model architecture chosen: MobileNetV2 with transfer learning (`docs/adr/0003-model-architecture.md`).
     - Backend framework chosen: FastAPI with async support (`docs/adr/0004-api-design.md`).
     - Frontend framework chosen: React (Vite) PWA (`docs/adr/0005-frontend-technology.md`).
+    - ADR 0006 authored: Unified 0.70 confidence threshold, warm <2s SLA (cold starts disclosed), anonymous session history design (`docs/adr/0006-reconcile-confidence-threshold-sla-and-session-design.md`).
+    - Harmonized `docs/PRD.md`, `docs/PROJECT_PLAN.md`, and `docs/model-card.md` to single source of truth.
+    - Dataset provenance documented in `ml/README.md`.
     - ADRs and PRD verified and committed.
 - **Phase 2 (Data Engineering)**:
     - Data preparation script created and verified (`ml/data_prep.py`).

@@ -15,7 +15,7 @@ Other crops, user accounts, payments, native mobile app.
 
 ## Success metrics
 - Test accuracy and per-class precision/recall (reported honestly)
-- API response time under about 2 seconds
+- API response time under about 2 seconds when warm (Render free-tier cold starts disclosed)
 - Live link works from another device and network
 - Accuracy measured on REAL phone photos, not only the dataset
 
