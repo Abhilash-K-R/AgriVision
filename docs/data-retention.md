@@ -61,3 +61,4 @@ AgriVision persists only anonymized diagnostic telemetry across two tables in Po
 - **GDPR Article 5(1)(e) (Storage Limitation):** Personal data is kept in a form that permits identification for no longer than is necessary for the purposes for which the personal data are processed.
 - **Data Minimization:** No personal identifiers (names, emails, IP addresses, GPS coordinates) are persisted in the database.
 - **Right to Erasure:** Because records are anonymous and decoupled from user accounts, retention windows automatically guarantee that operational telemetry does not persist indefinitely.
+

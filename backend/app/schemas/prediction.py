@@ -10,11 +10,19 @@ from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 
 class DiseaseClass(str, Enum):
-    """Valid disease classes for tomato leaf classification."""
+    """Valid disease classes for comprehensive 10-class tomato leaf diagnostics."""
 
-    HEALTHY = "healthy"
+    BACTERIAL_SPOT = "bacterial_spot"
     EARLY_BLIGHT = "early_blight"
+    HEALTHY = "healthy"
     LATE_BLIGHT = "late_blight"
+    LEAF_MOLD = "leaf_mold"
+    SEPTORIA_LEAF_SPOT = "septoria_leaf_spot"
+    SPIDER_MITES = "spider_mites"
+    TARGET_SPOT = "target_spot"
+    MOSAIC_VIRUS = "mosaic_virus"
+    YELLOW_LEAF_CURL_VIRUS = "yellow_leaf_curl_virus"
+
 
 
 class PredictionRequest(BaseModel):

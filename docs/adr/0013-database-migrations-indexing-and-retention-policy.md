@@ -36,3 +36,4 @@ In early development, AgriVision used SQLAlchemy's `Base.metadata.create_all()` 
 - Prevents database socket drops on serverless PostgreSQL through pre-ping verification.
 - Guarantees sub-10ms response times for history pagination and deduplication via B-Tree indexes.
 - Enforces GDPR compliance and bounds Neon storage costs via automated 90-day data purging.
+

@@ -60,6 +60,11 @@ class Settings(BaseSettings):
         default="ml/models/agrivision_mobilenetv2.onnx",
         description="Path to ONNX model file",
     )
+    expected_model_checksum: str | None = Field(
+        default="69ddbe38154058081e79643af4c572c34debfd90d15ec348173682fd6e8b1070",
+        description="Expected SHA-256 checksum of the ONNX model file for integrity",
+    )
+
     confidence_threshold: float = Field(
         default=0.70,
         description="Minimum confidence for accepting predictions",

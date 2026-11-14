@@ -35,12 +35,53 @@ EPOCHS = 3
 LEARNING_RATE = 0.001
 IMAGE_SIZE = 224
 
-# Explicit class ordering: 0: Healthy, 1: Early Blight, 2: Late Blight
+# Explicit class ordering for 10-class tomato disease diagnosis
 TARGET_CLASSES = [
-    "Tomato_healthy",
+    "Tomato_Bacterial_spot",
     "Tomato_Early_blight",
+    "Tomato_healthy",
     "Tomato_Late_blight",
+    "Tomato_Leaf_Mold",
+    "Tomato_Septoria_leaf_spot",
+    "Tomato_Spider_mites_Two_spotted_spider_mite",
+    "Tomato__Target_Spot",
+    "Tomato__Tomato_mosaic_virus",
+    "Tomato__Tomato_YellowLeaf__Curl_Virus",
 ]
+
+
+class TomatoSubset(torch.utils.data.Dataset):
+    """Custom dataset loader for tomato disease classification with deterministic indexing."""
+
+    def __init__(self, root_dir, class_names, transform=None, max_per_class=None):
+        self.samples = []
+        self.transform = transform
+        self.class_to_idx = {name: idx for idx, name in enumerate(class_names)}
+
+        for class_name in class_names:
+            class_dir = Path(root_dir) / class_name
+            idx = self.class_to_idx[class_name]
+            class_samples = []
+            if class_dir.exists():
+                for img_path in sorted(class_dir.iterdir()):
+                    if img_path.is_file() and img_path.suffix.lower() in [".jpg", ".jpeg", ".png"]:
+                        class_samples.append((str(img_path), idx))
+            if max_per_class and len(class_samples) > max_per_class:
+                random.seed(RANDOM_SEED)
+                class_samples = random.sample(class_samples, max_per_class)
+            self.samples.extend(class_samples)
+
+    def __len__(self):
+        return len(self.samples)
+
+    def __getitem__(self, idx):
+        from PIL import Image
+        path, target = self.samples[idx]
+        img = Image.open(path).convert("RGB")
+        if self.transform:
+            img = self.transform(img)
+        return img, target
+
 
 def main():
     print("=" * 60)
@@ -67,35 +108,8 @@ def main():
         transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
     ])
 
-    # Custom dataset loader to select only target tomato classes with explicit class mapping
-    class TomatoSubset(torch.utils.data.Dataset):
-        def __init__(self, root_dir, class_names, transform=None):
-            self.samples = []
-            self.transform = transform
-            self.class_to_idx = {name: idx for idx, name in enumerate(class_names)}
-            
-            for class_name in class_names:
-                class_dir = Path(root_dir) / class_name
-                idx = self.class_to_idx[class_name]
-                for img_path in class_dir.glob("*.JPG"):
-                    self.samples.append((str(img_path), idx))
-                for img_path in class_dir.glob("*.jpg"):
-                    self.samples.append((str(img_path), idx))
-                for img_path in class_dir.glob("*.png"):
-                    self.samples.append((str(img_path), idx))
+    dataset = TomatoSubset(DATA_DIR, TARGET_CLASSES, max_per_class=200)
 
-        def __len__(self):
-            return len(self.samples)
-
-        def __getitem__(self, idx):
-            from PIL import Image
-            path, target = self.samples[idx]
-            img = Image.open(path).convert("RGB")
-            if self.transform:
-                img = self.transform(img)
-            return img, target
-
-    dataset = TomatoSubset(DATA_DIR, TARGET_CLASSES)
     print(f"Total dataset images found: {len(dataset)}")
     for name, idx in dataset.class_to_idx.items():
         count = sum(1 for _, t in dataset.samples if t == idx)
@@ -109,8 +123,9 @@ def main():
     train_indices = indices[:split_idx]
     val_indices = indices[split_idx:]
 
-    train_dataset = TomatoSubset(DATA_DIR, TARGET_CLASSES, transform=train_transform)
-    val_dataset = TomatoSubset(DATA_DIR, TARGET_CLASSES, transform=val_transform)
+    train_dataset = TomatoSubset(DATA_DIR, TARGET_CLASSES, transform=train_transform, max_per_class=200)
+    val_dataset = TomatoSubset(DATA_DIR, TARGET_CLASSES, transform=val_transform, max_per_class=200)
+
 
     train_subset = Subset(train_dataset, train_indices)
     val_subset = Subset(val_dataset, val_indices)
@@ -196,9 +211,11 @@ def main():
             torch.save({
                 'model_state_dict': model.state_dict(),
                 'classes': TARGET_CLASSES,
+                'num_classes': len(TARGET_CLASSES),
                 'val_acc': val_acc,
                 'epoch': epoch
             }, BEST_MODEL_PATH)
+
             print(f"  --> Saved new best checkpoint with Val Acc: {val_acc*100:.2f}%")
 
     print("=" * 60)

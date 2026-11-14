@@ -17,12 +17,20 @@ random.seed(RANDOM_SEED)
 RAW_DATA_DIR = Path("ml/data/PlantVillageDataset/PlantVillage")
 PROCESSED_DIR = Path("ml/data/train_val_test")
 
-# Target classes for v1 / v2
+# Target classes for comprehensive 10-class tomato disease diagnosis
 CLASSES = [
+    "Tomato_Bacterial_spot",
     "Tomato_Early_blight",
-    "Tomato_Late_blight",
     "Tomato_healthy",
+    "Tomato_Late_blight",
+    "Tomato_Leaf_Mold",
+    "Tomato_Septoria_leaf_spot",
+    "Tomato_Spider_mites_Two_spotted_spider_mite",
+    "Tomato__Target_Spot",
+    "Tomato__Tomato_mosaic_virus",
+    "Tomato__Tomato_YellowLeaf__Curl_Virus",
 ]
+
 
 def verify_dataset():
     """Verify that raw dataset directory and class folders exist."""

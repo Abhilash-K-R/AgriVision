@@ -21,14 +21,21 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-# Disease class mapping
+# Disease class mapping for comprehensive 10-class tomato diagnostics
 DISEASE_CLASSES = {
-    0: "healthy",
+    0: "bacterial_spot",
     1: "early_blight",
-    2: "late_blight",
+    2: "healthy",
+    3: "late_blight",
+    4: "leaf_mold",
+    5: "septoria_leaf_spot",
+    6: "spider_mites",
+    7: "target_spot",
+    8: "mosaic_virus",
+    9: "yellow_leaf_curl_virus",
 }
 
-# Care advice and next steps per tomato health condition
+# Care advice and actionable next steps per tomato health condition
 CARE_ADVICE = {
     "healthy": (
         "Your tomato plant is healthy and in good condition with no disease detected! "
@@ -36,17 +43,60 @@ CARE_ADVICE = {
     ),
     "early_blight": (
         "Early Blight detected on tomato foliage. Next Steps: "
-        "1) Prune and destroy affected lower leaves immediately. "
-        "2) Apply a copper-based fungicide spray. "
-        "3) Avoid overhead watering to prevent spore splash."
+        "1) Prune and safely dispose of affected lower leaves. "
+        "2) Apply an approved copper or chlorothalonil fungicide. "
+        "3) Mulch around plant base and water at soil level."
     ),
     "late_blight": (
         "Late Blight detected on tomato foliage (High Urgency). Next Steps: "
-        "1) Immediately isolate and remove heavily infected foliage. "
-        "2) Apply an approved protectant fungicide right away. "
-        "3) Keep tomato foliage dry and improve row ventilation."
+        "1) Immediately isolate and prune water-soaked dark lesions. "
+        "2) Apply protectant or systemic fungicides promptly. "
+        "3) Keep tomato foliage dry and maximize air circulation between plants."
+    ),
+    "bacterial_spot": (
+        "Bacterial Spot detected on tomato foliage. Next Steps: "
+        "1) Apply copper-based bactericide sprays during early infection. "
+        "2) Avoid overhead irrigation to prevent bacteria spreading via water splash. "
+        "3) Sanitize pruning shears and remove severely spotted leaves."
+    ),
+    "leaf_mold": (
+        "Leaf Mold detected on tomato foliage. Next Steps: "
+        "1) Increase spacing and pruning to maximize canopy airflow. "
+        "2) Lower humidity levels below 85% in greenhouses. "
+        "3) Apply preventative bio-fungicides or copper sprays if infection spreads."
+    ),
+    "septoria_leaf_spot": (
+        "Septoria Leaf Spot detected on tomato foliage. Next Steps: "
+        "1) Remove diseased leaves with small circular spots and dark borders. "
+        "2) Apply organic copper spray or appropriate fungicide. "
+        "3) Avoid working with wet foliage and practice crop rotation."
+    ),
+    "spider_mites": (
+        "Two-Spotted Spider Mites detected on tomato foliage. Next Steps: "
+        "1) Spray undersides of leaves with insecticidal soap or neem oil. "
+        "2) Increase plant humidity to deter mite reproduction. "
+        "3) Introduce predatory beneficial insects (e.g. Phytoseiulus) for biocontrol."
+    ),
+    "target_spot": (
+        "Target Spot detected on tomato foliage. Next Steps: "
+        "1) Remove necrotic foliage showing target-like concentric lesions. "
+        "2) Improve sunlight penetration and plant row spacing. "
+        "3) Apply protective fungicides containing azoxystrobin or copper."
+    ),
+    "mosaic_virus": (
+        "Tomato Mosaic Virus detected on foliage (Viral Infection). Next Steps: "
+        "1) Immediately remove and destroy infected plants (do not compost). "
+        "2) Disinfect all pruning tools with 10% bleach solution. "
+        "3) Control aphid vectors and wash hands before handling healthy plants."
+    ),
+    "yellow_leaf_curl_virus": (
+        "Tomato Yellow Leaf Curl Virus (TYLCV) detected (Vector-Borne). Next Steps: "
+        "1) Aggressively control whitefly vectors with yellow traps and soap. "
+        "2) Rogue out and destroy stunted, curled plants immediately. "
+        "3) Use reflective silver mulches to repel whitefly populations."
     ),
 }
+
 
 
 class InferenceService:
@@ -65,20 +115,50 @@ class InferenceService:
         self.session: ort.InferenceSession | None = None
         self.input_name: str | None = None
         self.output_name: str | None = None
+        self.model_checksum: str = ""
         self._load_model()
 
+    def compute_checksum(self) -> str:
+        """Compute SHA-256 checksum of model artifact for integrity verification."""
+        if not self.model_path.exists():
+            return ""
+        sha256 = hashlib.sha256()
+        with open(self.model_path, "rb") as f:
+            while chunk := f.read(65536):
+                sha256.update(chunk)
+        return sha256.hexdigest()
+
     def _load_model(self) -> None:
-        """Load ONNX model into memory.
+        """Load ONNX model into memory and verify cryptographic checksum.
 
         Raises:
             FileNotFoundError: If model file doesn't exist
-            RuntimeError: If model fails to load
+            RuntimeError: If model fails to load or checksum verification fails
         """
         try:
             import onnxruntime as ort
 
             if not self.model_path.exists():
                 raise FileNotFoundError(f"Model file not found: {self.model_path}")
+
+            self.model_checksum = self.compute_checksum()
+            logger.info(
+                f"Model file: {self.model_path} (SHA-256: {self.model_checksum})"
+            )
+
+            # Cryptographic checksum integrity check
+            if settings.expected_model_checksum:
+                expected = settings.expected_model_checksum.lower()
+                actual = self.model_checksum.lower()
+                if actual != expected:
+                    msg = (
+                        f"Model checksum verification failed! Expected {expected}, "
+                        f"computed {actual}. File may be corrupted or truncated."
+                    )
+                    if settings.environment == "production":
+                        logger.critical(f"FATAL: {msg}")
+                        raise RuntimeError(msg)
+                    logger.warning(msg)
 
             self.session = ort.InferenceSession(
                 str(self.model_path), providers=["CPUExecutionProvider"]
@@ -90,7 +170,10 @@ class InferenceService:
 
             logger.info(
                 "ONNX model loaded successfully",
-                extra={"model_path": str(self.model_path)},
+                extra={
+                    "model_path": str(self.model_path),
+                    "checksum": self.model_checksum,
+                },
             )
         except ImportError as err:
             raise RuntimeError(
@@ -99,6 +182,7 @@ class InferenceService:
         except Exception as e:
             logger.error(f"Failed to load ONNX model: {e}")
             raise
+
 
     def preprocess_image(self, image_bytes: bytes) -> np.ndarray:
         """Preprocess image bytes for model inference.

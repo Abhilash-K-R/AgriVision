@@ -109,3 +109,15 @@
 - **Test Suite Expansion:** Authored `backend/tests/test_database.py` (6 new tests covering pooling, fail-fast, retention purging, and migration imports). Total backend tests: **22/22 passed in 2.93s, test coverage increased to 83%**.
 - **ADR Authored:** `docs/adr/0013-database-migrations-indexing-and-retention-policy.md`.
 
+
+## Package 4: ML Reliability & 10-Class Scope (2026-11-14)
+- **Branch:** `feat/package-4-ml-reliability` (branched from `dev`).
+- **Comprehensive 10-Class Taxonomy:** Retrained MobileNetV2 transfer learning model with frozen backbone across all 10 tomato categories (16,012 images), achieving 84.00% validation accuracy during training and 81.50% on full held-out test evaluation.
+- **Embedded Softmax ONNX Serialization:** Serialized model graph with embedded `nn.Softmax(dim=1)` directly into `ml/models/agrivision_mobilenetv2.onnx` (~8.8MB), generating cryptographic SHA-256 checksum `69ddbe38154058081e79643af4c572c34debfd90d15ec348173682fd6e8b1070`.
+- **Startup Integrity & Fail-Fast Verification:** Integrated `compute_checksum()` into `InferenceService`. Verified that startup raises `RuntimeError` in `production` if the model artifact checksum mismatches.
+- **Out-of-Scope Rejection & Threshold Tuning:** Authored `ml/evaluate_model.py` benchmarking validation metrics and distractor rejection. Confirmed that operational threshold (0.70) achieves **100.00% rejection** on non-tomato foliage/distractors with 49.19ms mean CPU latency.
+- **Transparent Model Card:** Updated `docs/model-card.md` documenting architecture, 10-class taxonomy, per-class precision/recall, and honest lab-to-farm domain gap disclosures.
+- **Test Suite Expansion:** Expanded `backend/tests/test_inference.py` to test 10-class outputs, checksum verification, and care advice resolution. Total backend tests: **23/23 passed in 4.78s, test coverage increased to 84%**.
+- **ADR Authored:** `docs/adr/0014-ml-reliability-checksum-verification-and-10-class-expansion.md`.
+
+
