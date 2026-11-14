@@ -9,6 +9,7 @@ from backend.app.api.router import router
 from backend.app.core.config import settings
 from backend.app.core.logging import RequestIdMiddleware, setup_logging
 from backend.app.core.rate_limit import limiter
+from backend.app.core.security import SecurityHeadersMiddleware
 from backend.app.db.database import create_tables
 from backend.app.services.inference import initialize_inference_service
 from fastapi import FastAPI
@@ -43,14 +44,16 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-# Middleware
+# Security and Observability Middleware
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestIdMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Request-ID", "Authorization", "Accept"],
+    expose_headers=["X-Request-ID"],
 )
 
 # Routes

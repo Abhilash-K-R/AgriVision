@@ -88,3 +88,12 @@
 - **Dataset Provenance & Documentation:** Authored `docs/data/README.md` and updated `ml/README.md` with verified class counts (Healthy: 1,591, Early Blight: 1,000, Late Blight: 1,909, Total: 4,500), download date (2026-11-07), CC BY-SA 4.0 license, and quarantined 300-image out-of-scope rejection suite.
 - **CI Workflow Restored:** Re-enabled `.github/` in `.gitignore` and restored `.github/workflows/ci.yml` running backend Ruff, Mypy, and Pytest alongside frontend `npm ci`, typecheck, and build.
 - **ADR Authored:** `docs/adr/0010-fail-fast-production-database-contract-and-ci-restoration.md`.
+
+
+## Package 2: Security & Upload Hardening (2026-11-14)
+- **Branch:** `feat/package-2-security` (branched from `dev`).
+- **Upload Hardening:** Created `backend/app/core/security.py` featuring binary magic-byte MIME validation (JPEG, PNG, WebP), 4096px / 16MP decompression bomb boundaries, and EXIF/GPS metadata stripping for farmer privacy.
+- **Security Headers Middleware:** Added `SecurityHeadersMiddleware` enforcing OWASP headers (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `X-XSS-Protection`, `Referrer-Policy`, `Permissions-Policy`).
+- **CORS & Rate Limiting:** Enforced explicit HTTP method/header whitelist on CORS and attached rate limiting across `/predict` (5/min), `/feedback` (20/min), and `/history` (30/min).
+- **Test Suite Expansion:** Authored `backend/tests/test_security.py` (6 new automated security tests). Total tests: 16/16 passed in 2.25s, backend test coverage increased to **81%**.
+- **ADR Authored:** `docs/adr/0012-upload-security-hardening-and-defense-in-depth.md`.

@@ -9,6 +9,10 @@ from typing import Annotated
 from backend.app.core.config import settings
 from backend.app.core.logging import get_logger
 from backend.app.core.rate_limit import limiter
+from backend.app.core.security import (
+    detect_and_validate_mime,
+    validate_and_strip_image,
+)
 from backend.app.db.database import get_db
 from backend.app.db.models import Feedback as FeedbackModel
 from backend.app.db.models import Prediction as PredictionModel
@@ -74,17 +78,23 @@ async def predict(
     if len(image_bytes) > settings.max_image_size_bytes:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="Image too large",
+            detail=f"Image size exceeds limit of {settings.max_image_size_mb}MB",
         )
 
-    # Perform inference
+    # Upload hardening: Validate magic bytes (JPEG/PNG/WebP)
+    detect_and_validate_mime(image_bytes)
+
+    # Sanitize image: Check dimensions (max 4096px / 16MP) and strip EXIF GPS metadata
+    sanitized_bytes, _, _ = validate_and_strip_image(image_bytes)
+
+    # Perform inference on sanitized, privacy-safe image
     service = get_inference_service()
 
     # Compute image hash for persistence
-    img_hash = service.compute_image_hash(image_bytes)
+    img_hash = service.compute_image_hash(sanitized_bytes)
 
-    predicted_class, confidence = service.predict(image_bytes)
-    probabilities = service.get_all_probabilities(image_bytes)
+    predicted_class, confidence = service.predict(sanitized_bytes)
+    probabilities = service.get_all_probabilities(sanitized_bytes)
     rejected = service.should_reject(confidence)
 
     try:
@@ -160,9 +170,11 @@ async def predict(
 
 
 @router.post("/feedback", status_code=status.HTTP_201_CREATED)
+@limiter.limit("20/minute")
 async def submit_feedback(
     feedback: FeedbackSchema,
     db: Annotated[AsyncSession, Depends(get_db)],
+    request: Request,
 ) -> dict[str, str]:
     """Submit farmer feedback on a prediction."""
     try:
@@ -181,14 +193,16 @@ async def submit_feedback(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Database unavailable for storing feedback",
             ) from e
-            logger.warning(
-                f"Could not persist feedback to database (dev fallback active): {e}"
-            )
+        logger.warning(
+            f"Could not persist feedback to database (dev fallback active): {e}"
+        )
     return {"message": "Feedback submitted successfully"}
 
 
 @router.get("/history", response_model=PredictionHistoryResponse)
+@limiter.limit("30/minute")
 async def get_history(
+    request: Request,
     db: Annotated[AsyncSession, Depends(get_db)],
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
