@@ -30,6 +30,30 @@ class Settings(BaseSettings):
         default="postgresql://agrivision_user:example_password@localhost/agrivision",
         description="Neon PostgreSQL connection URL",
     )
+    db_pool_size: int = Field(
+        default=5,
+        description="Database connection pool size",
+    )
+    db_max_overflow: int = Field(
+        default=10,
+        description="Database connection pool max overflow",
+    )
+    db_pool_timeout: int = Field(
+        default=30,
+        description="Database connection pool timeout in seconds",
+    )
+    db_pool_recycle: int = Field(
+        default=1800,
+        description="Connection recycle interval in seconds to purge stale sockets",
+    )
+    db_pool_pre_ping: bool = Field(
+        default=True,
+        description="Validate connection liveness via SELECT 1 before checkout",
+    )
+    data_retention_days: int = Field(
+        default=90,
+        description="Maximum days to retain historical prediction metadata",
+    )
 
     # ML Inference
     model_path: str = Field(

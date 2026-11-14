@@ -97,3 +97,15 @@
 - **CORS & Rate Limiting:** Enforced explicit HTTP method/header whitelist on CORS and attached rate limiting across `/predict` (5/min), `/feedback` (20/min), and `/history` (30/min).
 - **Test Suite Expansion:** Authored `backend/tests/test_security.py` (6 new automated security tests). Total tests: 16/16 passed in 2.25s, backend test coverage increased to **81%**.
 - **ADR Authored:** `docs/adr/0012-upload-security-hardening-and-defense-in-depth.md`.
+
+
+## Package 3: Data Layer (2026-11-14)
+- **Branch:** `feat/package-3-data-layer` (branched from `dev`).
+- **Alembic Schema Migrations:** Initialized Alembic with async template in `backend/alembic/`. Configured dynamic DB URL retrieval and generated baseline revision `deb2644d33f5_create_predictions_and_feedback_tables_` with full, reversible `upgrade()` and `downgrade()` methods.
+- **B-Tree Database Indexing:** Added explicit B-Tree indexes on `Prediction.timestamp` (plus composite `ix_predictions_timestamp_desc`), `Prediction.image_hash`, `Prediction.disease_class`, `Prediction.rejected`, and `Feedback.prediction_id` + `Feedback.timestamp` to guarantee $O(\log N)$ query times and protect <2s SLA.
+- **Adaptive Connection Pooling & Health Validation:** Configured `pool_pre_ping=True` and `pool_recycle=1800` across engines. Automated `NullPool` selection for serverless Neon endpoints and local development, while reserving bounded `QueuePool` (`pool_size=5`, `max_overflow=10`) for persistent production databases.
+- **Fail-Fast Startup Contract:** Configured `create_tables()` to raise `RuntimeError` immediately in `production` if the database is unreachable, preventing silent data loss.
+- **Data Retention & Privacy Policy:** Authored `docs/data-retention.md` defining zero raw image persistence and a 90-day retention window. Implemented `backend/app/db/retention.py` (`purge_old_records()`) executing atomic cascading deletes.
+- **Test Suite Expansion:** Authored `backend/tests/test_database.py` (6 new tests covering pooling, fail-fast, retention purging, and migration imports). Total backend tests: **22/22 passed in 2.93s, test coverage increased to 83%**.
+- **ADR Authored:** `docs/adr/0013-database-migrations-indexing-and-retention-policy.md`.
+
