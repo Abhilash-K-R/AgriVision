@@ -32,3 +32,4 @@ We implemented a multi-layered defense-in-depth security architecture in `backen
 - Protects the FastAPI backend from file-upload DoS, decompression bombs, and remote payload execution.
 - Guarantees farmer privacy by permanently purging geographic coordinates before data persistence.
 - Eliminates common web vulnerabilities flagged by automated penetration scanners.
+
