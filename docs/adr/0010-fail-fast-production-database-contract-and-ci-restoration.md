@@ -27,3 +27,4 @@ Additionally, GitHub Actions CI was previously shelved due to personal access to
 - Production deployments will immediately surface database connection failures to cloud monitoring and users with clear 503 status codes.
 - Local developers can continue testing image classification without a running PostgreSQL instance.
 - CI pipeline will automatically guard against regressions on every PR to `main` and `dev`.
+

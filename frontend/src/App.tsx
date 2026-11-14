@@ -16,7 +16,7 @@ export default function App() {
               </div>
               <div>
                 <h1 className="text-lg font-bold tracking-tight">AgriVision</h1>
-                <p className="text-xs text-emerald-200/80">Crop Disease Diagnostic Intelligence</p>
+                <p className="text-xs text-emerald-200/80">Tomato Disease Diagnostic Intelligence</p>
               </div>
             </div>
             <div className="flex items-center space-x-1 bg-emerald-950/40 px-3 py-1.5 rounded-full border border-emerald-800/50 text-xs text-emerald-300">

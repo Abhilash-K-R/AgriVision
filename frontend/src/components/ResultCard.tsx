@@ -70,14 +70,26 @@ export function ResultCard({ result, onFeedback }: Props) {
         <div className="flex-1">
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold text-text">
-              {isRejected ? "Inconclusive Diagnosis" : "Confirmed Diagnosis"}
+              {isRejected
+                ? "Not a Tomato Plant / Inconclusive"
+                : disease === "healthy"
+                ? "Healthy Tomato Plant"
+                : "Tomato Disease Detected"}
             </h2>
             <span
               className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                isRejected ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"
+                isRejected
+                  ? "bg-amber-100 text-amber-800"
+                  : disease === "healthy"
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-red-100 text-red-800"
               }`}
             >
-              {isRejected ? "Low Confidence" : "Verified"}
+              {isRejected
+                ? "Tomato Only"
+                : disease === "healthy"
+                ? "No Disease Detected"
+                : "Treatment Required"}
             </span>
           </div>
           <p className="text-xs text-text-secondary mt-0.5">
@@ -92,15 +104,23 @@ export function ResultCard({ result, onFeedback }: Props) {
           <div className="flex items-center gap-2">
             <Leaf className="h-4 w-4" />
             <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              {isRejected ? "Top Candidate Class" : "Diagnosed Condition"}
+              {isRejected
+                ? "Plant Verification"
+                : disease === "healthy"
+                ? "Plant Health Condition"
+                : "Identified Tomato Disease"}
             </span>
           </div>
           <p className="mt-1 text-xl font-bold capitalize">
-            {disease ? disease.replace("_", " ") : "Undetermined"}
+            {isRejected
+              ? "Unverified Leaf"
+              : disease === "healthy"
+              ? "Good Condition (Healthy)"
+              : disease?.replace("_", " ") ?? "Unknown Disease"}
           </p>
           {isRejected && (
-            <p className="text-xs text-amber-700 mt-1">
-              Safety warning: falls below our 70% certainty threshold.
+            <p className="text-xs text-amber-800 mt-1">
+              AgriVision only proceeds with verified tomato plants.
             </p>
           )}
         </div>
@@ -129,8 +149,8 @@ export function ResultCard({ result, onFeedback }: Props) {
           </div>
           <p className="text-xs text-text-secondary mt-1">
             {isRejected
-              ? "Re-take photo closer to leaf under direct natural sunlight."
-              : "High-confidence neural network prediction."}
+              ? "Below certainty threshold — please verify this is a tomato leaf."
+              : "High-confidence tomato leaf assessment."}
           </p>
         </div>
       </div>
@@ -167,30 +187,57 @@ export function ResultCard({ result, onFeedback }: Props) {
         </div>
       )}
 
-      {/* Rejection / Low-Confidence Warning Notice */}
+      {/* Rejection / Non-Tomato Notice */}
       {isRejected && (
-        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-900 leading-relaxed">
-          <p className="font-semibold text-amber-950">Field Advisory Notice:</p>
-          <p className="mt-0.5">
-            {result.rejection_reason ?? "The model requires higher image clarity to guarantee an accurate diagnosis."}
+        <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 leading-relaxed shadow-sm">
+          <div className="flex items-center gap-1.5 font-bold text-amber-900 text-sm">
+            <AlertTriangle className="h-4 w-4" />
+            <span>Tomato Plant Verification Notice</span>
+          </div>
+          <p className="mt-1 font-medium">
+            {result.rejection_reason ??
+              "This image could not be verified as a tomato leaf with sufficient certainty."}
+          </p>
+          <p className="mt-2 text-[11px] text-amber-800 border-t border-amber-200/80 pt-2">
+            <strong>Important:</strong> AgriVision exclusively analyzes tomato plants. Non-tomato crops (e.g. potato, pepper, weeds) are intentionally rejected to prevent misdiagnoses. Please provide a clear, well-lit photograph of a single tomato leaf to proceed.
           </p>
         </div>
       )}
 
-      {/* Actionable Care Advice */}
-      {result.care_advice && (
-        <div className="mt-4 rounded-xl bg-blue-50/80 ring-1 ring-blue-200 p-4 text-sm">
+      {/* Actionable Next Steps & Treatment (Only when verified tomato plant) */}
+      {!isRejected && result.care_advice && (
+        <div
+          className={`mt-4 rounded-xl p-4 text-sm ring-1 ${
+            disease === "healthy"
+              ? "bg-emerald-50/80 ring-emerald-200"
+              : "bg-red-50/80 ring-red-200"
+          }`}
+        >
           <div className="flex items-center justify-between mb-1">
-            <p className="font-semibold text-blue-950">
-              {isRejected ? "Preliminary Advisory Advice" : "Recommended Treatment Protocol"}
+            <p
+              className={`font-semibold ${
+                disease === "healthy" ? "text-emerald-950" : "text-red-950"
+              }`}
+            >
+              {disease === "healthy"
+                ? "Routine Plant Maintenance"
+                : "Next Steps & Actionable Treatment"}
             </p>
-            {isRejected && (
-              <span className="text-[10px] bg-blue-200 text-blue-900 px-2 py-0.5 rounded font-medium">
-                Advisory Only
-              </span>
-            )}
+            <span
+              className={`text-[10px] px-2 py-0.5 rounded font-medium ${
+                disease === "healthy"
+                  ? "bg-emerald-200 text-emerald-900"
+                  : "bg-red-200 text-red-900"
+              }`}
+            >
+              {disease === "healthy" ? "Prevention" : "Immediate Action"}
+            </span>
           </div>
-          <p className="whitespace-pre-wrap text-blue-900 text-xs sm:text-sm leading-relaxed">
+          <p
+            className={`whitespace-pre-wrap text-xs sm:text-sm leading-relaxed ${
+              disease === "healthy" ? "text-emerald-900" : "text-red-900"
+            }`}
+          >
             {result.care_advice}
           </p>
         </div>

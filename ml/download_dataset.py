@@ -27,11 +27,6 @@ EXPECTED_CLASSES = [
     "Tomato___Early_blight",
     "Tomato___Late_blight",
     "Tomato___healthy",
-    "Corn___Common_rust",
-    "Corn___Northern_Leaf_Blight",
-    "Grape___Black_rot",
-    "Pepper___bell___Bacterial_spot",
-    "Soybean___healthy",
 ]
 
 def ensure_dirs():
@@ -97,9 +92,7 @@ def organize_classes():
     print("Verifying class folder structure...")
 
     # The PlantVillage dataset has these top-level folders:
-    # Tomato___* , Corn___* , Grape___* , Pepper___* , Soybean___*
-    # We need to ensure they exist under ml/data/PlantVillage/
-
+    # Verify that target tomato classes exist under ml/data/
     plant_village_dir = DATA_DIR / "PlantVillage"
     if not plant_village_dir.exists():
         print("✗ PlantVillage directory not found after extraction.")
@@ -109,10 +102,7 @@ def organize_classes():
     present_classes = sorted([p.name for p in plant_village_dir.iterdir() if p.is_dir()])
     print(f"Found classes: {present_classes}")
 
-    # Map from dataset classes to our target classes
-    # For now, we just verify the structure is correct
-    # v1 classes: Early_blight, Late_blight, Healthy (tomato)
-    # v2 additional: Corn rust, Corn NLB, Grape Black rot, Pepper Bacterial spot, Soybean healthy
+    # AgriVision v1 target classes: Tomato_healthy, Tomato_Early_blight, Tomato_Late_blight
 
     # Verify at least tomato classes exist
     tomato_dir = plant_village_dir / "Tomato"

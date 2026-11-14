@@ -59,6 +59,11 @@ jobs:
           cd frontend
           npm ci
 
+      - name: Run ESLint
+        run: |
+          cd frontend
+          npm run lint
+
       - name: Typecheck TypeScript
         run: |
           cd frontend
@@ -68,3 +73,4 @@ jobs:
         run: |
           cd frontend
           npm run build
+

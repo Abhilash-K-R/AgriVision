@@ -28,21 +28,23 @@ DISEASE_CLASSES = {
     2: "late_blight",
 }
 
-# Care advice per disease
+# Care advice and next steps per tomato health condition
 CARE_ADVICE = {
     "healthy": (
-        "Your tomato plant appears healthy! Continue regular "
-        "monitoring and proper care."
+        "Your tomato plant is healthy and in good condition with no disease detected! "
+        "Continue regular watering at the base and inspect leaves weekly."
     ),
     "early_blight": (
-        "Early Blight detected. Remove affected leaves immediately. "
-        "Apply fungicide spray and improve air circulation around plants. "
-        "Avoid overhead watering."
+        "Early Blight detected on tomato foliage. Next Steps: "
+        "1) Prune and destroy affected lower leaves immediately. "
+        "2) Apply a copper-based fungicide spray. "
+        "3) Avoid overhead watering to prevent spore splash."
     ),
     "late_blight": (
-        "Late Blight detected. This is serious. Remove and destroy infected plants. "
-        "Apply copper-based fungicide immediately. Avoid wet conditions. "
-        "Consider consulting a local agronomist urgently."
+        "Late Blight detected on tomato foliage (High Urgency). Next Steps: "
+        "1) Immediately isolate and remove heavily infected foliage. "
+        "2) Apply an approved protectant fungicide right away. "
+        "3) Keep tomato foliage dry and improve row ventilation."
     ),
 }
 

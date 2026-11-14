@@ -1,6 +1,6 @@
 # AgriVision 🍅🔍
 
-> High-accuracy, mobile-first crop disease diagnosis for farmers.
+> High-accuracy, mobile-first tomato leaf disease diagnosis for farmers.
 
 AgriVision allows a farmer to photograph a tomato leaf and receive instant disease diagnosis, confidence metrics, and actionable care guidance.
 

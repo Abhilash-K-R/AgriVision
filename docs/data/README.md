@@ -33,3 +33,4 @@ To evaluate the model's confidence threshold (< 0.70) and prevent false diagnose
 - **Split Ratio:** 70% Train, 15% Validation, 15% Holdout Test
 - **Fixed Seed:** `42` (applied to Python `random`, NumPy, and PyTorch)
 - **Leak-Free Protocol:** Splitting is performed strictly at the raw file directory level *prior* to any image transformations, normalizations, or augmentations. This guarantees zero data contamination between training and test sets.
+

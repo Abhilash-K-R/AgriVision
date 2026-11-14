@@ -8,7 +8,7 @@ export default function About() {
         <p className="text-text-secondary text-sm leading-relaxed">
           AgriVision is a professional-grade diagnostic platform designed to bridge the gap between
           complex computer vision and practical farm management. Our mission is to empower farmers
-          with instant, actionable intelligence to protect crop yields.
+          with instant, actionable intelligence to protect tomato crop yields.
         </p>
       </div>
 
@@ -56,7 +56,7 @@ export default function About() {
 
       <div className="text-center py-4">
         <p className="text-[10px] text-text-secondary italic uppercase tracking-widest">
-          AgriVision v1.0.0 © 2026 • Professional Crop Intelligence
+          AgriVision v1.0.0 © 2026 • Professional Tomato Diagnostic Intelligence
         </p>
       </div>
     </div>

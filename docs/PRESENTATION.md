@@ -44,7 +44,7 @@ Follow this exact sequence when showing the live application to an interviewer, 
 
 | Slide # | Slide Title | Core Visual & Content |
 |---|---|---|
-| **Slide 1** | **AgriVision: AI-Powered Crop Disease Diagnosis** | Project title, candidate name, degree, and live application URL. |
+| **Slide 1** | **AgriVision: AI-Powered Tomato Leaf Disease Diagnosis** | Project title, candidate name, degree, and live application URL. |
 | **Slide 2** | **The Problem: The Agricultural Disease Bottleneck** | Smallholder farming statistics, economic loss from Early/Late Blight, lack of rural agronomists. |
 | **Slide 3** | **Product Overview & Non-Goals** | Tomato leaf diagnosis, care tips, rejection gate. Explicitly list non-goals (no accounts, single crop v1). |
 | **Slide 4** | **System Architecture** | Decoupled architecture diagram: React PWA $\rightarrow$ FastAPI REST API $\rightarrow$ ONNX Runtime $\rightarrow$ Neon PostgreSQL. |
