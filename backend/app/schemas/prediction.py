@@ -3,7 +3,7 @@
 Defines request/response models for the /predict, /feedback, and /history endpoints.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator
@@ -22,7 +22,6 @@ class DiseaseClass(str, Enum):
     TARGET_SPOT = "target_spot"
     MOSAIC_VIRUS = "mosaic_virus"
     YELLOW_LEAF_CURL_VIRUS = "yellow_leaf_curl_virus"
-
 
 
 class PredictionRequest(BaseModel):
@@ -158,10 +157,55 @@ class PredictionHistoryResponse(BaseModel):
     page_size: int = Field(..., description="Number of items per page")
 
 
-class HealthResponse(BaseModel):
-    """Health check response."""
+class ModelHealthInfo(BaseModel):
+    """Detailed model telemetry for health checks."""
 
-    status: str = Field(..., description="Service status")
+    loaded: bool = Field(..., description="Whether model is loaded into memory")
+    checksum: str | None = Field(default=None, description="SHA-256 model checksum")
+    architecture: str = Field(
+        default="MobileNetV2 (10-class)", description="Architecture"
+    )
+
+
+class DatabaseHealthInfo(BaseModel):
+    """Detailed database connectivity telemetry."""
+
+    connected: bool = Field(..., description="Whether database probe succeeded")
+    latency_ms: float | None = Field(default=None, description="Probe latency in ms")
+
+
+class HealthResponse(BaseModel):
+    """Comprehensive health check response."""
+
+    status: str = Field(
+        ..., description="Service status (healthy, degraded, unhealthy)"
+    )
+    version: str = Field(default="1.0.0", description="API version")
+    environment: str = Field(..., description="Deployment environment")
+    uptime_seconds: float = Field(..., description="Service uptime in seconds")
     model_loaded: bool = Field(..., description="Whether ML model is loaded")
     database_connected: bool = Field(..., description="Whether database is accessible")
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    model: ModelHealthInfo | None = Field(
+        default=None, description="Model health details"
+    )
+    database: DatabaseHealthInfo | None = Field(
+        default=None, description="DB health details"
+    )
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class MetricsResponse(BaseModel):
+    """Point-in-time operational metrics response."""
+
+    uptime_seconds: float = Field(..., description="Uptime in seconds")
+    total_requests: int = Field(..., description="Total incoming requests")
+    predictions_total: int = Field(..., description="Total prediction requests")
+    predictions_accepted: int = Field(..., description="Accepted predictions")
+    predictions_rejected: int = Field(..., description="Rejected predictions")
+    acceptance_rate: float = Field(..., description="Ratio of accepted predictions")
+    feedback_submissions: int = Field(..., description="Feedback entries received")
+    status_codes: dict[str, int] = Field(..., description="Status codes by tier")
+    avg_inference_latency_ms: float = Field(
+        ..., description="Average inference latency in ms"
+    )
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

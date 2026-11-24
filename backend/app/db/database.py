@@ -108,4 +108,3 @@ async def drop_tables() -> None:
     """
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
-

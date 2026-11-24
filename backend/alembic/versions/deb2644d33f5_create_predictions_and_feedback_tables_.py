@@ -169,4 +169,3 @@ def downgrade() -> None:
     op.drop_index(op.f("ix_predictions_rejected"), table_name="predictions")
     op.drop_index(op.f("ix_predictions_disease_class"), table_name="predictions")
     op.drop_table("predictions")
-

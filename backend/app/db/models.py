@@ -74,9 +74,7 @@ class Prediction(Base):
         cascade="all, delete-orphan",
     )
 
-    __table_args__ = (
-        Index("ix_predictions_timestamp_desc", timestamp.desc()),
-    )
+    __table_args__ = (Index("ix_predictions_timestamp_desc", timestamp.desc()),)
 
     def __repr__(self) -> str:
         return (

@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     host: str = Field(default="0.0.0.0", description="Host to bind the server")
     port: int = Field(default=8000, description="Port to bind the server")
     log_level: str = Field(default="INFO", description="Logging level")
+    log_format: str = Field(
+        default="json",
+        description="Structured logging format: json or text",
+    )
 
     # Security & CORS
     cors_origins: str = Field(

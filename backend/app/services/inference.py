@@ -98,7 +98,6 @@ CARE_ADVICE = {
 }
 
 
-
 class InferenceService:
     """Service for ONNX model inference.
 
@@ -182,7 +181,6 @@ class InferenceService:
         except Exception as e:
             logger.error(f"Failed to load ONNX model: {e}")
             raise
-
 
     def preprocess_image(self, image_bytes: bytes) -> np.ndarray:
         """Preprocess image bytes for model inference.

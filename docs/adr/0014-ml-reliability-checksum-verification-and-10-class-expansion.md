@@ -29,3 +29,4 @@ In early development, AgriVision utilized a 3-class MobileNetV2 prototype (Healt
 - Detects model tampering or truncated downloads on container initialization.
 - Rejects non-tomato foliage before treatment advice can be rendered, protecting farmers from misapplying agricultural chemicals.
 - CPU inference latency remains under 70ms (P95), easily maintaining our <2s SLA.
+

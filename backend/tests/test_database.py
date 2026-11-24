@@ -120,4 +120,3 @@ def test_alembic_revision_importable() -> None:
     assert mod.revision == "deb2644d33f5"
     assert callable(mod.upgrade)
     assert callable(mod.downgrade)
-

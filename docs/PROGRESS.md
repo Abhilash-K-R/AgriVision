@@ -121,3 +121,15 @@
 - **ADR Authored:** `docs/adr/0014-ml-reliability-checksum-verification-and-10-class-expansion.md`.
 
 
+## Package 5: Observability & Production Telemetry (2026-11-24)
+- **Branch:** `feat/package-5-observability` (branched from `dev`).
+- **Structured JSON Logging:** Implemented `JSONFormatter` in `backend/app/core/logging.py` emitting single-line JSON records formatted with `timestamp`, `level`, `logger`, `message`, and correlated `request_id`.
+- **Distributed Request Tracing:** Bound `RequestIdMiddleware` to ContextVar and configured `X-Request-ID` header injection into responses and logs.
+- **Sanitized Global Error Handler:** Implemented application-level 500 exception handler in `backend/main.py` catching unhandled errors, logging traces with `request_id`, and returning sanitized JSON responses.
+- **Enhanced Uptime & Readiness Probe:** Enriched `/api/v1/health` with service uptime, environment tag, ONNX model readiness + checksum, and database latency measurements (`SELECT 1`).
+- **Operational Metrics Endpoint:** Implemented `backend/app/core/metrics.py` and exposed `/api/v1/metrics` tracking request throughput, status tiers (2xx/4xx/5xx), prediction acceptance ratios, and moving-window inference latency.
+- **Test Suite Expansion:** Authored `backend/tests/test_observability.py` (6 new tests covering JSON formatting, setup configuration, request ID correlation, exception sanitization, health probe, and metrics). Total backend tests: **29/29 passed in 3.68s, test coverage at 87%**.
+- **ADR Authored:** `docs/adr/0015-structured-json-logging-and-observability-architecture.md`.
+
+
+

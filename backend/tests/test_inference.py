@@ -70,5 +70,3 @@ def test_model_checksum_verification_fail_fast_in_production() -> None:
         with pytest.raises(RuntimeError) as exc_info:
             InferenceService(model_path="ml/models/agrivision_mobilenetv2.onnx")
         assert "Model checksum verification failed" in str(exc_info.value)
-
-

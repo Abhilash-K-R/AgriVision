@@ -3,11 +3,13 @@
 Handles image uploading, model inference, and database interactions.
 """
 
+import time
 import uuid
 from typing import Annotated
 
 from backend.app.core.config import settings
 from backend.app.core.logging import get_logger
+from backend.app.core.metrics import START_TIME, metrics_collector
 from backend.app.core.rate_limit import limiter
 from backend.app.core.security import (
     detect_and_validate_mime,
@@ -17,10 +19,13 @@ from backend.app.db.database import get_db
 from backend.app.db.models import Feedback as FeedbackModel
 from backend.app.db.models import Prediction as PredictionModel
 from backend.app.schemas.prediction import (
+    DatabaseHealthInfo,
     DiagnosisResponse,
     DiseaseClass,
     FeedbackSchema,
     HealthResponse,
+    MetricsResponse,
+    ModelHealthInfo,
     PredictionHistoryItem,
     PredictionHistoryResponse,
 )
@@ -46,23 +51,56 @@ logger = get_logger(__name__)
 async def health_check(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> HealthResponse:
-    """Liveness/readiness check with genuine database connectivity probe."""
+    """Liveness/readiness probe reporting DB latency and ML model status."""
     db_ok = False
+    db_latency: float | None = None
+    t0 = time.perf_counter()
     try:
         await db.execute(select(1))
+        db_latency = round((time.perf_counter() - t0) * 1000.0, 2)
         db_ok = True
     except Exception as e:
         logger.warning(f"Database health check probe failed: {e}")
         db_ok = False
 
+    # Check model service readiness
+    model_loaded = False
+    model_checksum: str | None = None
+    try:
+        svc = get_inference_service()
+        model_loaded = svc.session is not None
+        model_checksum = svc.model_checksum
+    except Exception as e:
+        logger.warning(f"Model health probe inspection warning: {e}")
+        model_loaded = False
+
     is_prod = settings.environment.lower() in ("production", "prod")
     status_str = "healthy" if (not is_prod or db_ok) else "degraded"
+    uptime_sec = round(time.time() - START_TIME, 2)
 
     return HealthResponse(
         status=status_str,
-        model_loaded=True,
+        version="1.0.0",
+        environment=settings.environment,
+        uptime_seconds=uptime_sec,
+        model_loaded=model_loaded,
         database_connected=db_ok,
+        model=ModelHealthInfo(
+            loaded=model_loaded,
+            checksum=model_checksum,
+            architecture="MobileNetV2 (10-class)",
+        ),
+        database=DatabaseHealthInfo(
+            connected=db_ok,
+            latency_ms=db_latency,
+        ),
     )
+
+
+@router.get("/metrics", response_model=MetricsResponse)
+async def get_metrics() -> MetricsResponse:
+    """Operational metrics reporting throughput, latency, and triage stats."""
+    return MetricsResponse(**metrics_collector.get_summary())
 
 
 @router.post("/predict", response_model=DiagnosisResponse)
@@ -93,9 +131,14 @@ async def predict(
     # Compute image hash for persistence
     img_hash = service.compute_image_hash(sanitized_bytes)
 
+    t_inf_start = time.perf_counter()
     predicted_class, confidence = service.predict(sanitized_bytes)
+    inf_latency_ms = round((time.perf_counter() - t_inf_start) * 1000.0, 2)
     probabilities = service.get_all_probabilities(sanitized_bytes)
     rejected = service.should_reject(confidence)
+
+    # Record operational metrics
+    metrics_collector.record_prediction(rejected, inf_latency_ms)
 
     try:
         result_class = DiseaseClass(predicted_class)
@@ -186,6 +229,8 @@ async def submit_feedback(
         )
         db.add(new_feedback)
         await db.commit()
+        metrics_collector.record_feedback()
+
     except Exception as e:
         if settings.environment.lower() in ("production", "prod"):
             logger.error(f"Feedback persist failed in production: {e}")

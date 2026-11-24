@@ -42,10 +42,7 @@ async def purge_old_records(
     try:
         # Cascade deletion handles feedback tied to predictions
         # 1. Delete predictions older than cutoff
-        pred_stmt = (
-            delete(Prediction)
-            .where(Prediction.timestamp < cutoff_time)
-        )
+        pred_stmt = delete(Prediction).where(Prediction.timestamp < cutoff_time)
         pred_result = await session.execute(pred_stmt)
         cursor_pred = cast(CursorResult[Any], pred_result)
         purged_predictions = (
@@ -53,18 +50,12 @@ async def purge_old_records(
         )
 
         # 2. Delete any orphaned feedback older than cutoff
-        fb_stmt = (
-            delete(Feedback)
-            .where(Feedback.timestamp < cutoff_time)
-        )
+        fb_stmt = delete(Feedback).where(Feedback.timestamp < cutoff_time)
         fb_result = await session.execute(fb_stmt)
         cursor_fb = cast(CursorResult[Any], fb_result)
-        purged_feedback = (
-            cursor_fb.rowcount if cursor_fb.rowcount is not None else 0
-        )
+        purged_feedback = cursor_fb.rowcount if cursor_fb.rowcount is not None else 0
 
         await session.commit()
-
 
         logger.info(
             f"Data retention purge completed: {purged_predictions} predictions "
