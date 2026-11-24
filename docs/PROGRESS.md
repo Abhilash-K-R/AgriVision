@@ -142,3 +142,14 @@
 - **Cache-Control & Telemetry Protection:** Attached explicit `Cache-Control: no-cache, no-store, must-revalidate` headers to dynamic `/health`, `/metrics`, and `/history` endpoints.
 - **Test Suite Expansion:** Authored `backend/tests/test_performance.py` (5 new tests covering pre-warming, health reporting, GZip compression of large payloads, cache-control headers, and warm inference SLA verification). Total backend tests: **34/34 passed in 4.71s, test coverage at 88% (87.85%)**.
 - **ADR Authored:** `docs/adr/0016-performance-optimization-and-sla-protection.md`.
+
+## Package 7: Containers & Production Deployment (2026-11-24)
+- **Branch:** `feat/package-7-containers-deploy` (branched from `dev`).
+- **Multi-Stage Production Dockerfile:** Built two-stage Dockerfile in `backend/Dockerfile` (`builder` stage for compiling wheels, `runner` stage for lightweight, clean runtime execution on `python:3.11-slim`).
+- **Non-Root Security Boundaries:** Created dedicated unprivileged user `appuser` (UID 10001) and group `appgroup` (GID 10001) complying with Principle of Least Privilege.
+- **Python Production Entrypoint:** Authored `backend/entrypoint.py` managing dynamic `$PORT` binding and automated execution of Alembic migrations (`alembic upgrade head`) before Uvicorn starts.
+- **Docker Compose Orchestration:** Configured `docker-compose.yml` with `pg_isready` healthcheck on PostgreSQL and `backend` gated with `depends_on: db: condition: service_healthy` to eliminate startup race conditions.
+- **Build Context Hygiene:** Authored root `.dockerignore` excluding 16,000+ raw dataset images (`ml/data/`), `.venv`, `.git`, `node_modules`, `tests`, `docs`, and secrets from Docker daemon context.
+- **Production Operations Runbook:** Completely rewritten and expanded `docs/runbook.md` with zero-downtime rolling deployment lifecycle, database rollback playbooks, and incident response matrices.
+- **Test Suite Expansion:** Authored `backend/tests/test_containers.py` (5 new tests validating Dockerfile multi-stage syntax, non-root boundaries, healthcheck instructions, .dockerignore exclusions, docker-compose dependencies, and entrypoint migration logic). Total backend tests: **39/39 passed, test coverage at 88%**.
+- **ADR Authored:** `docs/adr/0017-multi-stage-docker-and-deployment-architecture.md`.

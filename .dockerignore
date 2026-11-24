@@ -1,0 +1,45 @@
+# Git & CI/CD
+.git
+.github
+.gitignore
+
+# Virtual environments & Dependencies
+.venv
+venv
+env
+__pypackages__
+node_modules
+frontend/node_modules
+frontend/dist
+
+# Machine Learning Raw Datasets (16,000+ files - do not copy into build context)
+ml/data
+ml/data/
+ml/checkpoints
+ml/notebooks
+ml/runs
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache
+.coverage
+htmlcov/
+.mypy_cache
+.ruff_cache
+
+# Private and Documentation folders
+user/
+docs/
+*.md
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# OS artifacts
+.DS_Store
+Thumbs.db
