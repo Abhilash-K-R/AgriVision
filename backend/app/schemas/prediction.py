@@ -165,6 +165,9 @@ class ModelHealthInfo(BaseModel):
     architecture: str = Field(
         default="MobileNetV2 (10-class)", description="Architecture"
     )
+    pre_warmed: bool = Field(
+        default=False, description="Whether ONNX session was pre-warmed on startup"
+    )
 
 
 class DatabaseHealthInfo(BaseModel):

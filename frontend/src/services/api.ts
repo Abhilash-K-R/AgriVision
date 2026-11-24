@@ -1,4 +1,5 @@
 import { DiagnosisResponse, FeedbackRequest, HealthResponse, PredictionHistoryResponse } from "../types";
+import { compressImageForUpload } from "../utils/imageCompressor";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 const API_PREFIX = "/api/v1";
@@ -35,8 +36,9 @@ export const api = {
   },
 
   async predict(imageFile: File): Promise<DiagnosisResponse> {
+    const compressed = await compressImageForUpload(imageFile);
     const form = new FormData();
-    form.append("image", imageFile);
+    form.append("image", compressed);
 
     const res = await fetch(`${API_BASE}${API_PREFIX}/predict`, {
       method: "POST",

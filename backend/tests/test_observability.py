@@ -43,9 +43,10 @@ def test_setup_logging_configures_formatter() -> None:
     assert len(root.handlers) >= 1
     assert isinstance(root.handlers[0].formatter, JSONFormatter)
 
-    # Test text fallback
+    # Test text fallback and restore
     setup_logging(log_level="INFO", log_format="text")
     assert not isinstance(root.handlers[0].formatter, JSONFormatter)
+    setup_logging(log_level="INFO", log_format="json")
 
 
 @pytest.mark.asyncio

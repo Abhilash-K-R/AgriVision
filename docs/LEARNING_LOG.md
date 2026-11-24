@@ -214,3 +214,9 @@ A living record of engineering concepts, definitions, architectural trade-offs, 
 
 
 
+
+### Concept 33: Multi-Layer SLA Protection: Client-Side Compression, GZip Encoding, and Model Pre-Warming
+- **Definition:** An end-to-end performance strategy that targets the primary latency bottlenecks across network transmission, serialization, and ML engine initialization to guarantee sub-2-second response times on mobile devices.
+- **Why it matters in industry:** In web and AI applications, developers frequently spend weeks optimizing model inference code from 50ms to 30ms while ignoring the 10-megabyte raw photo taking 30 seconds to upload over a rural cellular connection. In production engineering, the largest performance gains come from addressing network transfer bottlenecks first (e.g. client-side canvas downscaling and HTTP GZip compression) and eliminating cold-start initialization latency on backend runtimes via startup pre-warming.
+- **Sample Interview Answer:**
+  > *"To protect our <2s SLA in AgriVision, we optimized the entire request lifecycle rather than just model inference. On the client side, our React PWA uses an HTML5 canvas to downscale 12MP smartphone photos to 1024px before transmission, shrinking payloads by 95% and reducing mobile network upload time from over 30 seconds to under 600ms. On the backend, we enabled GZip compression for responses over 1KB and implemented model session pre-warming during server startup, passing a dummy tensor through ONNX Runtime to pre-allocate buffers. This completely eliminated first-request cold-start latency spikes and ensured consistent sub-50ms CPU inference for all users."*

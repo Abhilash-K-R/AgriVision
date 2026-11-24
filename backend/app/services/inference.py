@@ -6,6 +6,7 @@ Handles model loading, image preprocessing, and inference with confidence thresh
 from __future__ import annotations
 
 import hashlib
+import time
 from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -115,7 +116,36 @@ class InferenceService:
         self.input_name: str | None = None
         self.output_name: str | None = None
         self.model_checksum: str = ""
+        self.is_warmed: bool = False
+        self.warmup_latency_ms: float = 0.0
         self._load_model()
+
+    def warmup(self) -> float:
+        """Execute synthetic dummy inference pass to pre-warm ONNX session buffers.
+
+        Allocates execution provider memory, compiles internal kernel graphs,
+        and avoids the cold-start first-request latency penalty.
+
+        Returns:
+            Warmup execution latency in milliseconds.
+        """
+        if self.session is None or self.input_name is None:
+            return 0.0
+
+        t0 = time.perf_counter()
+        dummy_tensor = np.zeros((1, 3, 224, 224), dtype=np.float32)
+        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32).reshape(1, 3, 1, 1)
+        std = np.array([0.229, 0.224, 0.225], dtype=np.float32).reshape(1, 3, 1, 1)
+        normalized_dummy = (dummy_tensor - mean) / std
+
+        self.session.run(None, {self.input_name: normalized_dummy})
+        self.warmup_latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        self.is_warmed = True
+        logger.info(
+            f"ONNX model pre-warmed successfully in {self.warmup_latency_ms}ms",
+            extra={"warmup_latency_ms": self.warmup_latency_ms},
+        )
+        return self.warmup_latency_ms
 
     def compute_checksum(self) -> str:
         """Compute SHA-256 checksum of model artifact for integrity verification."""
@@ -166,6 +196,9 @@ class InferenceService:
             # Get input/output names
             self.input_name = self.session.get_inputs()[0].name
             self.output_name = self.session.get_outputs()[0].name
+
+            # Pre-warm session to eliminate cold-start latency spike
+            self.warmup()
 
             logger.info(
                 "ONNX model loaded successfully",

@@ -107,6 +107,7 @@ def setup_logging(log_level: str = "INFO", log_format: str = "json") -> None:
         )
         handler.setFormatter(formatter)
 
+    handler.addFilter(RequestIdFilter())
     root_logger.handlers = [handler]
     root_logger.addFilter(RequestIdFilter())
 

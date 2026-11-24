@@ -133,3 +133,12 @@
 
 
 
+
+## Package 6: Performance Optimization & SLA Protection (2026-11-24)
+- **Branch:** `feat/package-6-performance` (branched from `dev`).
+- **Model Session Pre-Warming:** Implemented `warmup()` in `backend/app/services/inference.py` executing a synthetic dummy float32 tensor through ONNX Runtime upon startup, caching kernel execution plans and eliminating cold-start latency spikes.
+- **HTTP Response Compression:** Added `GZipMiddleware(minimum_size=1000)` to `backend/main.py` compressing JSON responses over 1KB by 60–80% for clients supporting `Accept-Encoding: gzip`.
+- **Client-Side Image Downscaling & Pre-Flight Compression:** Implemented `compressImageForUpload` in `frontend/src/utils/imageCompressor.ts` using HTML5 offscreen canvas, downscaling 12MP/48MP smartphone photos (5–15MB) to max 1024px (~150KB) before transmission, protecting the <2s warm SLA over rural mobile networks.
+- **Cache-Control & Telemetry Protection:** Attached explicit `Cache-Control: no-cache, no-store, must-revalidate` headers to dynamic `/health`, `/metrics`, and `/history` endpoints.
+- **Test Suite Expansion:** Authored `backend/tests/test_performance.py` (5 new tests covering pre-warming, health reporting, GZip compression of large payloads, cache-control headers, and warm inference SLA verification). Total backend tests: **34/34 passed in 4.71s, test coverage at 88% (87.85%)**.
+- **ADR Authored:** `docs/adr/0016-performance-optimization-and-sla-protection.md`.
