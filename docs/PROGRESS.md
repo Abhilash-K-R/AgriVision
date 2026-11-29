@@ -153,3 +153,5 @@
 - **Production Operations Runbook:** Completely rewritten and expanded `docs/runbook.md` with zero-downtime rolling deployment lifecycle, database rollback playbooks, and incident response matrices.
 - **Test Suite Expansion:** Authored `backend/tests/test_containers.py` (5 new tests validating Dockerfile multi-stage syntax, non-root boundaries, healthcheck instructions, .dockerignore exclusions, docker-compose dependencies, and entrypoint migration logic). Total backend tests: **39/39 passed, test coverage at 88%**.
 - **ADR Authored:** `docs/adr/0017-multi-stage-docker-and-deployment-architecture.md`.
+- **Docker Paused & Shelved (2026-11-27):** Removed container configuration files (`Dockerfile`, `docker-compose.yml`, `.dockerignore`, `entrypoint.py`, and `test_containers.py`) on branch `chore/remove-docker-files`. Standardized on native Python virtual environment and Node.js runtimes for simpler local execution and aligned interview readiness. Total backend tests: **34/34 passed in 4.71s, test coverage at 88%**.
+- **ADR Authored:** `docs/adr/0018-pausing-docker-for-native-runtime-simplicity.md`.

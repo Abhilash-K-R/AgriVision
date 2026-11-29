@@ -1,6 +1,6 @@
 # AgriVision Production Operations Runbook
 
-This document provides operational, deployment, troubleshooting, and incident response procedures for AgriVision across local staging and production cloud environments (Render, Vercel, Neon PostgreSQL).
+This document provides operational, deployment, troubleshooting, and incident response procedures for AgriVision across local development and production cloud environments (Render, Vercel, Neon PostgreSQL).
 
 ---
 
@@ -8,7 +8,7 @@ This document provides operational, deployment, troubleshooting, and incident re
 1. [Architecture & Deployment Overview](#1-architecture--deployment-overview)
 2. [Zero-Downtime Deployment Lifecycle](#2-zero-downtime-deployment-lifecycle)
 3. [Database Migrations & Rollback Procedures](#3-database-migrations--rollback-procedures)
-4. [Container Operations (Docker Compose)](#4-container-operations-docker-compose)
+4. [Local Full-Stack Operations](#4-local-full-stack-operations)
 5. [Observability & Log Inspection](#5-observability--log-inspection)
 6. [Incident Response Matrix & Common Errors](#6-incident-response-matrix--common-errors)
 
@@ -21,7 +21,7 @@ This document provides operational, deployment, troubleshooting, and incident re
           │
           ├── HTTPS ──▶ [Vercel Edge CDN] (Static React + Vite SPA)
           │
-          └── HTTPS ──▶ [Render Web Service] (Docker Container / FastAPI)
+          └── HTTPS ──▶ [Render Web Service] (Python FastAPI Native Service)
                                   │
                                   ├── Local CPU: ONNX Runtime (10-class MobileNetV2)
                                   │
@@ -29,21 +29,20 @@ This document provides operational, deployment, troubleshooting, and incident re
 ```
 
 - **Frontend:** Hosted on Vercel Edge Network, continuous deployment from `main`.
-- **Backend:** Multi-stage Docker container deployed to Render, running Python 3.11 with non-root security boundaries (`appuser`, UID 10001).
+- **Backend:** Native Python Web Service deployed to Render, running Python 3.11/3.14 with Uvicorn.
 - **Database:** Serverless Neon PostgreSQL (SSL enforced, B-Tree indexes, async connection pooling).
 
 ---
 
 ## 2. Zero-Downtime Deployment Lifecycle
 
-Render and container orchestrators enforce rolling zero-downtime deployments using healthcheck gating:
+Render enforces rolling zero-downtime deployments using healthcheck gating:
 
-1. **Build Phase:** Render pulls the latest Git commit and builds the multi-stage `backend/Dockerfile`. The `builder` stage compiles dependencies; the `runner` stage creates a lean image without build tools.
-2. **Container Launch:** The new container starts with `python backend/entrypoint.py`.
-3. **Automated Migration Check:** If `RUN_MIGRATIONS=true` (default), the entrypoint executes `alembic upgrade head` before binding the web port.
-4. **Pre-Warming & Startup:** `InferenceService.warmup()` runs a synthetic dummy tensor through ONNX Runtime, pre-allocating memory and kernel execution graphs.
-5. **Readiness Probe Gating:** Render periodically polls `GET /api/v1/health`. Traffic is **only routed** to the new container once the endpoint returns HTTP 200 with `status: "healthy"` and `database_connected: true`.
-6. **Graceful Drain:** The previous container receives `SIGTERM`, finishes inflight requests within 30 seconds, and shuts down safely.
+1. **Build Phase:** Render pulls the latest Git commit, sets up the Python virtual environment, and installs pinned dependencies from `backend/requirements.txt`.
+2. **Automated Migration Check:** Render executes the pre-deploy command: `alembic -c backend/alembic.ini upgrade head`.
+3. **Pre-Warming & Startup:** `InferenceService.warmup()` runs a synthetic dummy tensor through ONNX Runtime, pre-allocating memory and kernel execution graphs before binding to `$PORT`.
+4. **Readiness Probe Gating:** Render periodically polls `GET /api/v1/health`. Traffic is **only routed** to the new service instance once the endpoint returns HTTP 200 with `status: "healthy"` and `database_connected: true`.
+5. **Graceful Drain:** The previous service instance finishes inflight requests and shuts down safely.
 
 ---
 
@@ -52,26 +51,22 @@ Render and container orchestrators enforce rolling zero-downtime deployments usi
 ### Applying Migrations Locally
 ```bash
 # Via virtual environment
-alembic -c backend/alembic.ini upgrade head
-
-# Or inside Docker Compose
-docker compose exec backend alembic -c backend/alembic.ini upgrade head
+.venv\Scripts\alembic -c backend/alembic.ini upgrade head
 ```
 
 ### Checking Migration History
 ```bash
-alembic -c backend/alembic.ini current
-alembic -c backend/alembic.ini history --verbose
+.venv\Scripts\alembic -c backend/alembic.ini current
+.venv\Scripts\alembic -c backend/alembic.ini history --verbose
 ```
 
 ### Rollback Playbook (Reverting a Broken Migration)
 If a newly deployed migration causes application errors:
-1. Revert the database schema by one revision:
+1. Revert the database schema by one revision locally or in staging:
    ```bash
-   # Revert last migration
-   alembic -c backend/alembic.ini downgrade -1
+   .venv\Scripts\alembic -c backend/alembic.ini downgrade -1
    ```
-2. In production via Render Shell / SSH:
+2. In production via Render Shell:
    ```bash
    alembic -c backend/alembic.ini downgrade <previous_revision_hash>
    ```
@@ -79,33 +74,31 @@ If a newly deployed migration causes application errors:
 
 ---
 
-## 4. Container Operations (Docker Compose)
+## 4. Local Full-Stack Operations
 
-### Local Full-Stack Startup
+### Starting the Backend
 ```bash
-# Start all services (db, backend, frontend) with live healthchecks
-docker compose up -d
-
-# Check running status and health check state
-docker compose ps
-
-# Follow structured JSON logs across all services
-docker compose logs -f backend
+# From repository root
+.venv\Scripts\python -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-### Rebuilding Containers
+### Starting the Frontend
 ```bash
-# Force rebuild without cache after dependency updates
-docker compose up -d --build
+cd frontend
+npm run dev
 ```
 
-### Stopping Containers
+### Running Tests and Linting
 ```bash
-# Gracefully stop services
-docker compose down
+# Backend Quality Suite
+.venv\Scripts\ruff check backend/
+.venv\Scripts\python -m mypy --config-file backend/pyproject.toml backend/app
+.venv\Scripts\python -m pytest backend/tests --cov=backend/app --cov-report=term-missing --cov-fail-under=60
 
-# Stop and wipe database volume (WARNING: Destructive)
-docker compose down -v
+# Frontend Quality Suite
+cd frontend
+npm run lint
+npm run build
 ```
 
 ---
@@ -131,9 +124,6 @@ AgriVision emits single-line structured JSON logs formatted with `timestamp`, `l
 ### Tracing a Request by ID
 Every HTTP response carries the `X-Request-ID` header. To trace a farmer's scan across logs:
 ```bash
-# Docker Compose log grep
-docker compose logs backend | grep "7e268a7a-694b-4ec5-a0bc-9d2235e2ba82"
-
 # Production cloud log filter (CloudWatch / Datadog / Render)
 @request_id: "7e268a7a-694b-4ec5-a0bc-9d2235e2ba82"
 ```
@@ -153,5 +143,5 @@ docker compose logs backend | grep "7e268a7a-694b-4ec5-a0bc-9d2235e2ba82"
 | `503 Service Unavailable: Database unavailable` | PostgreSQL connection pool failure or Neon compute cold start | Check `DATABASE_URL` connectivity. In production, retry after 5s or verify Neon project status. `/health` will report `database_connected: false`. |
 | `413 Request Entity Too Large` | Client uploaded an image larger than 5 MB | Verify client-side compression (`compressImageForUpload`) is active in frontend. Backend strictly rejects files > 5 MB to prevent memory exhaustion. |
 | `400 Bad Request: Malformed or corrupt image` | File content failed magic-byte MIME sniff (not authentic JPEG/PNG/WebP) or exceeds 16MP | Ensure client is uploading genuine raster photos, not renamed PDFs or decompression bombs. |
-| `Model checksum verification failed` | SHA-256 hash of `ml/models/agrivision_mobilenetv2.onnx` does not match expected checksum | Artifact was corrupted during download/build. Rebuild container or re-export model from `ml/export_onnx.py`. In production, this fails fast on startup. |
-| High inference latency (>2000ms) | Model session was not pre-warmed, or CPU throttling occurred on host | Check `pre_warmed` in `/health`. Verify host container has at least 1.0 dedicated CPU core. |
+| `Model checksum verification failed` | SHA-256 hash of `ml/models/agrivision_mobilenetv2.onnx` does not match expected checksum | Artifact was corrupted during download/build. Re-export model from `ml/export_onnx.py`. In production, this fails fast on startup. |
+| High inference latency (>2000ms) | Model session was not pre-warmed, or CPU throttling occurred on host | Check `pre_warmed` in `/health`. Ensure backend process has adequate CPU resources. |
