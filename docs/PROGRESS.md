@@ -155,3 +155,11 @@
 - **ADR Authored:** `docs/adr/0017-multi-stage-docker-and-deployment-architecture.md`.
 - **Docker Paused & Shelved (2026-11-27):** Removed container configuration files (`Dockerfile`, `docker-compose.yml`, `.dockerignore`, `entrypoint.py`, and `test_containers.py`) on branch `chore/remove-docker-files`. Standardized on native Python virtual environment and Node.js runtimes for simpler local execution and aligned interview readiness. Total backend tests: **34/34 passed in 4.71s, test coverage at 88%**.
 - **ADR Authored:** `docs/adr/0018-pausing-docker-for-native-runtime-simplicity.md`.
+
+## Package 8: Testing Depth (Concurrency, Fuzzing, Failover & Frontend Contract Tests) (2026-12-26)
+- **Branch:** `feat/package-8-testing-depth` (branched from `dev`).
+- **Backend Boundary, Concurrency & Failover Suite:** Authored `backend/tests/test_testing_depth.py` (8 deep integration tests) validating zero-byte and corrupt JPEG uploads (`415`/`400`), oversized `>5MB` uploads (`413`), WebP magic bytes, RGBA/grayscale RGB normalization, decompression bomb pixel limits, 5-way concurrent `/predict` request isolation, SlowAPI `429` rate-limit saturation with isolated resets, and production `503` / `/health` degraded behavior vs. development offline fallbacks.
+- **10-Class Frontend Alignment & Shared Metadata Helper:** Updated `frontend/src/types/index.ts` to match all 10 tomato disease classes and extended `/health` telemetry; extracted `frontend/src/utils/diseaseMetadata.ts` so `ResultCard.tsx` and `HistoryList.tsx` format all 10 tomato classes uniformly (`Yellow Leaf Curl Virus`, `Septoria Leaf Spot`, etc.) without duplication.
+- **Zero-Dependency Native Node 24 Frontend Unit Tests:** Authored `frontend/tests/frontend.test.ts` (5 unit tests covering disease metadata formatting, image compression guards/fallbacks, and `api.ts` error propagation) executed via `npm test` (`node --test`). Updated `.github/workflows/ci.yml` to run Python 3.11 + Node 24 + `npm test`.
+- **Verification Results:** **42/42 backend tests passed in 4.14s (92.94% coverage)**; `security.py` at 100%, `router.py` at 97%; **5/5 frontend unit tests passed**, ESLint, `tsc --noEmit`, and Vite production build green.
+- **ADR Authored:** `docs/adr/0019-testing-depth-fault-injection-and-node-native-tests.md`.

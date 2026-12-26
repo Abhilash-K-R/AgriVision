@@ -2,30 +2,13 @@ import { CheckCircle2, Leaf, AlertTriangle, ThumbsUp, ThumbsDown, BarChart2 } fr
 import { useState } from "react";
 import type { DiagnosisResponse } from "../types";
 import { api } from "../services/api";
+import { formatDiseaseLabel, getDiseasePresentation } from "../utils/diseaseMetadata";
 import ErrorBanner from "./ErrorBanner";
 
 interface Props {
   result: DiagnosisResponse;
   onFeedback?: () => void;
 }
-
-const diseaseStyles: Record<string, { label: string; color: string; badge: string }> = {
-  healthy: {
-    label: "Healthy",
-    color: "text-emerald-800 bg-emerald-50 ring-emerald-200",
-    badge: "bg-emerald-100 text-emerald-800",
-  },
-  early_blight: {
-    label: "Early Blight",
-    color: "text-amber-800 bg-amber-50 ring-amber-200",
-    badge: "bg-amber-100 text-amber-800",
-  },
-  late_blight: {
-    label: "Late Blight",
-    color: "text-red-800 bg-red-50 ring-red-200",
-    badge: "bg-red-100 text-red-800",
-  },
-};
 
 export function ResultCard({ result, onFeedback }: Props) {
   const [feedbackSent, setFeedbackSent] = useState(false);
@@ -35,7 +18,7 @@ export function ResultCard({ result, onFeedback }: Props) {
 
   const isRejected = result.rejected;
   const disease = result.disease_class ?? null;
-  const style = disease ? diseaseStyles[disease] : null;
+  const presentation = disease ? getDiseasePresentation(disease) : null;
   const confidence = result.confidence;
   const probabilities = result.probabilities ?? null;
 
@@ -100,7 +83,7 @@ export function ResultCard({ result, onFeedback }: Props) {
 
       {/* Primary Diagnosis & Confidence */}
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className={`rounded-xl ring-1 p-4 ${style?.color ?? "bg-slate-50 ring-slate-200"}`}>
+        <div className={`rounded-xl ring-1 p-4 ${presentation?.cardClass ?? "bg-slate-50 ring-slate-200"}`}>
           <div className="flex items-center gap-2">
             <Leaf className="h-4 w-4" />
             <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
@@ -116,7 +99,7 @@ export function ResultCard({ result, onFeedback }: Props) {
               ? "Unverified Leaf"
               : disease === "healthy"
               ? "Good Condition (Healthy)"
-              : disease?.replace("_", " ") ?? "Unknown Disease"}
+              : formatDiseaseLabel(disease)}
           </p>
           {isRejected && (
             <p className="text-xs text-amber-800 mt-1">
@@ -171,7 +154,7 @@ export function ResultCard({ result, onFeedback }: Props) {
               {Object.entries(probabilities).map(([cls, prob]) => (
                 <div key={cls} className="space-y-1">
                   <div className="flex justify-between">
-                    <span className="capitalize font-medium text-slate-700">{cls.replace("_", " ")}</span>
+                    <span className="capitalize font-medium text-slate-700">{formatDiseaseLabel(cls)}</span>
                     <span className="font-semibold text-slate-800">{(prob * 100).toFixed(1)}%</span>
                   </div>
                   <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">

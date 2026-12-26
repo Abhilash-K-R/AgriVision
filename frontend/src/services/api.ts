@@ -1,13 +1,24 @@
-import { DiagnosisResponse, FeedbackRequest, HealthResponse, PredictionHistoryResponse } from "../types";
-import { compressImageForUpload } from "../utils/imageCompressor";
+import type {
+  DiagnosisResponse,
+  FeedbackRequest,
+  HealthResponse,
+  PredictionHistoryResponse,
+} from "../types/index.ts";
+import { compressImageForUpload } from "../utils/imageCompressor.ts";
 
-const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+const API_BASE =
+  typeof import.meta.env !== "undefined" && import.meta.env.VITE_API_URL
+    ? import.meta.env.VITE_API_URL
+    : "http://localhost:8000";
 const API_PREFIX = "/api/v1";
 
 // Simple error class for API errors
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  status: number;
+
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
     this.name = "ApiError";
   }
 }

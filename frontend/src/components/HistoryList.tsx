@@ -1,22 +1,13 @@
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import type { PredictionHistoryResponse, PredictionHistoryItem } from "../types";
+import { formatDiseaseLabel, getDiseasePresentation } from "../utils/diseaseMetadata";
 import LoadingSpinner from "./LoadingSpinner";
 import ErrorBanner from "./ErrorBanner";
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-}
-
-function classBadge(cls?: string | null): { label: string; cls: string } {
-  if (!cls) return { label: "Rejected", cls: "bg-red-50 text-red-700 ring-red-200" };
-  const map: Record<string, { label: string; cls: string }> = {
-    healthy: { label: "Healthy", cls: "bg-green-50 text-green-700 ring-green-200" },
-    early_blight: { label: "Early Blight", cls: "bg-amber-50 text-amber-800 ring-amber-200" },
-    late_blight: { label: "Late Blight", cls: "bg-red-50 text-red-700 ring-red-200" },
-  };
-  return map[cls] ?? { label: cls, cls: "bg-gray-50 text-gray-700 ring-gray-200" };
 }
 
 export default function HistoryList() {
@@ -64,16 +55,16 @@ export default function HistoryList() {
                 <li className="p-6 text-sm text-gray-600">No predictions yet.</li>
               )}
               {data.predictions.map((item: PredictionHistoryItem) => {
-                const badge = classBadge(item.disease_class ?? null);
+                const presentation = getDiseasePresentation(item.disease_class ?? null);
                 return (
                   <li key={item.prediction_id} className="flex items-center justify-between p-4">
                     <div className="flex items-center gap-3">
-                      <span className={`rounded-lg px-2 py-1 text-xs font-medium ring-1 ${badge.cls}`}>
-                        {badge.label}
+                      <span className={`rounded-lg px-2 py-1 text-xs font-medium ring-1 ${presentation.badgeClass}`}>
+                        {presentation.label}
                       </span>
                       <div>
                         <p className="text-sm font-medium">
-                          {item.rejected ? "Rejected" : `${item.disease_class?.replace("_", " ") ?? "Unknown"}`}
+                          {item.rejected ? "Rejected" : formatDiseaseLabel(item.disease_class)}
                         </p>
                         <p className="text-xs text-gray-500">{formatDate(item.timestamp)}</p>
                       </div>
