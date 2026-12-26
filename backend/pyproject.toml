@@ -5,7 +5,7 @@ description = "FastAPI backend for tomato disease detection"
 authors = ["Abhilash-K-R"]
 
 [tool.poetry.dependencies]
-python = "^3.10"
+python = "^3.12"
 fastapi = "^0.109.0"
 uvicorn = {extras = ["standard"], version = "^0.27.0"}
 onnxruntime = "^1.17.0"
@@ -55,6 +55,7 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+pythonpath = [".."]
 testpaths = ["tests"]
 
 [build-system]
