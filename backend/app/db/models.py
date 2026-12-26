@@ -5,9 +5,9 @@ Defines ORM models for storing prediction history and farmer feedback.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -30,6 +30,7 @@ class Prediction(Base):
     disease_class: Mapped[str | None] = mapped_column(
         String(50),
         nullable=True,
+        index=True,
         comment="Predicted disease class",
     )
     confidence: Mapped[float | None] = mapped_column(
@@ -40,6 +41,7 @@ class Prediction(Base):
     rejected: Mapped[bool] = mapped_column(
         Boolean,
         default=False,
+        index=True,
         comment="Whether prediction was rejected",
     )
     rejection_reason: Mapped[str | None] = mapped_column(
@@ -54,12 +56,14 @@ class Prediction(Base):
     )
     timestamp: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=datetime.utcnow,
+        default=lambda: datetime.now(timezone.utc),
+        index=True,
         comment="Prediction timestamp",
     )
     image_hash: Mapped[str | None] = mapped_column(
         String(64),
         nullable=True,
+        index=True,
         comment="SHA-256 hash of image for deduplication",
     )
 
@@ -69,6 +73,8 @@ class Prediction(Base):
         uselist=False,
         cascade="all, delete-orphan",
     )
+
+    __table_args__ = (Index("ix_predictions_timestamp_desc", timestamp.desc()),)
 
     def __repr__(self) -> str:
         return (
@@ -90,6 +96,7 @@ class Feedback(Base):
     prediction_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("predictions.id", ondelete="CASCADE"),
+        index=True,
         comment="Reference to prediction",
     )
     is_correct: Mapped[bool] = mapped_column(
@@ -103,7 +110,8 @@ class Feedback(Base):
     )
     timestamp: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=datetime.utcnow,
+        default=lambda: datetime.now(timezone.utc),
+        index=True,
         comment="Feedback timestamp",
     )
 

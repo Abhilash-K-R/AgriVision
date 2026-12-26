@@ -1,98 +1,147 @@
-# AgriVision Runbook
+# AgriVision Production Operations Runbook
 
-This document provides troubleshooting guidance for common issues, log inspection, and service restart procedures.
+This document provides operational, deployment, troubleshooting, and incident response procedures for AgriVision across local development and production cloud environments (Render, Vercel, Neon PostgreSQL).
+
+---
 
 ## Table of Contents
-- [Common Errors](#common-errors)
-- [Checking Logs](#checking-logs)
-- [Restarting the Service](#restarting-the-service)
+1. [Architecture & Deployment Overview](#1-architecture--deployment-overview)
+2. [Zero-Downtime Deployment Lifecycle](#2-zero-downtime-deployment-lifecycle)
+3. [Database Migrations & Rollback Procedures](#3-database-migrations--rollback-procedures)
+4. [Local Full-Stack Operations](#4-local-full-stack-operations)
+5. [Observability & Log Inspection](#5-observability--log-inspection)
+6. [Incident Response Matrix & Common Errors](#6-incident-response-matrix--common-errors)
 
-## Common Errors
+---
 
-| Error | Likely Cause | Fix |
-|-------|-------------|-----|
-| `413 Request Entity Too Large` | Image upload exceeds `max_image_size_mb` (default: 5MB) | Reduce image size or increase `max_image_size_mb` in `.env` |
-| `500 Internal Server Error` | Model not loaded or inference failure | Check that ONNX model exists at the path configured in `MODEL_PATH` |
-| `connection refused` | Backend not running | Start the backend server |
-| `422 Validation Error` | Invalid input format | Ensure image is a valid JPEG/PNG file |
-
-## Checking Logs
-
-The application uses structured JSON-like logs with request ID correlation. Logs appear in the following format:
+## 1. Architecture & Deployment Overview
 
 ```
-2024-01-15T10:30:45 | INFO | backend.app.api.router | request_id=abc123def456 | Prediction completed
-2024-01-15T10:30:45 | INFO | backend.app.api.router | request_id=abc123def456 | predicted_class=early_blight, confidence=0.92
+[Farmer Mobile Browser / PWA]
+          │
+          ├── HTTPS ──▶ [Vercel Edge CDN] (Static React + Vite SPA)
+          │
+          └── HTTPS ──▶ [Render Web Service] (Python FastAPI Native Service)
+                                  │
+                                  ├── Local CPU: ONNX Runtime (10-class MobileNetV2)
+                                  │
+                                  └── TLS / SSL ──▶ [Neon Serverless PostgreSQL]
 ```
 
-### Viewing Logs
+- **Frontend:** Hosted on Vercel Edge Network, continuous deployment from `main`.
+- **Backend:** Native Python Web Service deployed to Render, running Python 3.11/3.14 with Uvicorn.
+- **Database:** Serverless Neon PostgreSQL (SSL enforced, B-Tree indexes, async connection pooling).
 
-**Local development:**
+---
+
+## 2. Zero-Downtime Deployment Lifecycle
+
+Render enforces rolling zero-downtime deployments using healthcheck gating:
+
+1. **Build Phase:** Render pulls the latest Git commit, sets up the Python virtual environment, and installs pinned dependencies from `backend/requirements.txt`.
+2. **Automated Migration Check:** Render executes the pre-deploy command: `alembic -c backend/alembic.ini upgrade head`.
+3. **Pre-Warming & Startup:** `InferenceService.warmup()` runs a synthetic dummy tensor through ONNX Runtime, pre-allocating memory and kernel execution graphs before binding to `$PORT`.
+4. **Readiness Probe Gating:** Render periodically polls `GET /api/v1/health`. Traffic is **only routed** to the new service instance once the endpoint returns HTTP 200 with `status: "healthy"` and `database_connected: true`.
+5. **Graceful Drain:** The previous service instance finishes inflight requests and shuts down safely.
+
+---
+
+## 3. Database Migrations & Rollback Procedures
+
+### Applying Migrations Locally
 ```bash
-# Using uvicorn directly
-cd backend
-uvicorn app.main:app --host 0.0.0.0 --port 8000
-
-# Or via docker-compose
-cd ..\..  # project root
-docker compose logs -f backend
+# Via virtual environment
+.venv\Scripts\alembic -c backend/alembic.ini upgrade head
 ```
 
-**Production/Render:**
+### Checking Migration History
 ```bash
-# Check Render dashboard logs
-# Or SSH into your instance and run:
-journalctl -u your-service --since "1 hour ago"
+.venv\Scripts\alembic -c backend/alembic.ini current
+.venv\Scripts\alembic -c backend/alembic.ini history --verbose
 ```
 
-### Filtering by Request ID
+### Rollback Playbook (Reverting a Broken Migration)
+If a newly deployed migration causes application errors:
+1. Revert the database schema by one revision locally or in staging:
+   ```bash
+   .venv\Scripts\alembic -c backend/alembic.ini downgrade -1
+   ```
+2. In production via Render Shell:
+   ```bash
+   alembic -c backend/alembic.ini downgrade <previous_revision_hash>
+   ```
+3. Roll back the Git deployment on Render dashboard by selecting the previous successful commit.
 
-To find all logs for a specific request, search by the `request_id` field:
+---
 
+## 4. Local Full-Stack Operations
+
+### Starting the Backend
 ```bash
-# grep example
-grep "request_id=abc123def456" backend/logs/app.log
-
-# Or if using docker compose
-docker compose logs backend | grep "request_id=abc123def456"
+# From repository root
+.venv\Scripts\python -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-The request ID is also available in the `X-Request-ID` response header.
-
-## Restarting the Service
-
-### Local Development
-
+### Starting the Frontend
 ```bash
-# Stop the running process (Ctrl+C)
-# Restart
-cd backend
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+cd frontend
+npm run dev
 ```
 
-### Using Docker Compose
-
+### Running Tests and Linting
 ```bash
-# Restart the backend service only
-docker compose restart backend
+# Backend Quality Suite
+.venv\Scripts\ruff check backend/
+.venv\Scripts\python -m mypy --config-file backend/pyproject.toml backend/app
+.venv\Scripts\python -m pytest backend/tests --cov=backend/app --cov-report=term-missing --cov-fail-under=60
 
-# Or rebuild and restart if code changes
-docker compose up -d --build backend
+# Frontend Quality Suite
+cd frontend
+npm run lint
+npm run build
 ```
 
-### Using Render Dashboard
+---
 
-1. Go to your Render service dashboard
-2. Click "Restart Service" button
-3. Or deploy a new commit to trigger a fresh deployment
+## 5. Observability & Log Inspection
 
-## Health Checks
+AgriVision emits single-line structured JSON logs formatted with `timestamp`, `level`, `logger`, `message`, and correlated `request_id`.
 
-- **Liveness:** `GET /api/v1/health` - Returns service health status
-- **Readiness:** Same endpoint - checks database and model connectivity
+### Example Log Record
+```json
+{
+  "timestamp": "2026-11-24T14:30:45.123456+00:00",
+  "level": "INFO",
+  "logger": "backend.app.api.router",
+  "message": "Prediction completed",
+  "request_id": "7e268a7a-694b-4ec5-a0bc-9d2235e2ba82",
+  "predicted_class": "early_blight",
+  "confidence": 0.88,
+  "rejected": false
+}
+```
 
-## Debugging Tips
+### Tracing a Request by ID
+Every HTTP response carries the `X-Request-ID` header. To trace a farmer's scan across logs:
+```bash
+# Production cloud log filter (CloudWatch / Datadog / Render)
+@request_id: "7e268a7a-694b-4ec5-a0bc-9d2235e2ba82"
+```
 
-1. If predictions are always rejected, check the `confidence_threshold` setting (default: 0.70) in `.env`
-2. If logs show `request_id=N/A`, the RequestIdMiddleware may not be firing - ensure it's the first middleware in `main.py`
-3. For slow predictions, check GPU availability or model size in the logs
+### Real-Time Health & Operational Telemetry
+- **Liveness & Readiness Probe:** `GET /api/v1/health`
+  - Validates process uptime, ONNX model loading, SHA-256 checksum status, pre-warming state, and live PostgreSQL latency via `SELECT 1`.
+- **Operational Metrics:** `GET /api/v1/metrics`
+  - Reports request throughput, status code distributions (`2xx`, `4xx`, `5xx`), prediction acceptance ratios, and moving-window inference latency in ms.
+
+---
+
+## 6. Incident Response Matrix & Common Errors
+
+| Symptom / Error | Root Cause | Immediate Remediation |
+|---|---|---|
+| `503 Service Unavailable: Database unavailable` | PostgreSQL connection pool failure or Neon compute cold start | Check `DATABASE_URL` connectivity. In production, retry after 5s or verify Neon project status. `/health` will report `database_connected: false`. |
+| `413 Request Entity Too Large` | Client uploaded an image larger than 5 MB | Verify client-side compression (`compressImageForUpload`) is active in frontend. Backend strictly rejects files > 5 MB to prevent memory exhaustion. |
+| `400 Bad Request: Malformed or corrupt image` | File content failed magic-byte MIME sniff (not authentic JPEG/PNG/WebP) or exceeds 16MP | Ensure client is uploading genuine raster photos, not renamed PDFs or decompression bombs. |
+| `Model checksum verification failed` | SHA-256 hash of `ml/models/agrivision_mobilenetv2.onnx` does not match expected checksum | Artifact was corrupted during download/build. Re-export model from `ml/export_onnx.py`. In production, this fails fast on startup. |
+| High inference latency (>2000ms) | Model session was not pre-warmed, or CPU throttling occurred on host | Check `pre_warmed` in `/health`. Ensure backend process has adequate CPU resources. |

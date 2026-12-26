@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     host: str = Field(default="0.0.0.0", description="Host to bind the server")
     port: int = Field(default=8000, description="Port to bind the server")
     log_level: str = Field(default="INFO", description="Logging level")
+    log_format: str = Field(
+        default="json",
+        description="Structured logging format: json or text",
+    )
 
     # Security & CORS
     cors_origins: str = Field(
@@ -30,12 +34,41 @@ class Settings(BaseSettings):
         default="postgresql://agrivision_user:example_password@localhost/agrivision",
         description="Neon PostgreSQL connection URL",
     )
+    db_pool_size: int = Field(
+        default=5,
+        description="Database connection pool size",
+    )
+    db_max_overflow: int = Field(
+        default=10,
+        description="Database connection pool max overflow",
+    )
+    db_pool_timeout: int = Field(
+        default=30,
+        description="Database connection pool timeout in seconds",
+    )
+    db_pool_recycle: int = Field(
+        default=1800,
+        description="Connection recycle interval in seconds to purge stale sockets",
+    )
+    db_pool_pre_ping: bool = Field(
+        default=True,
+        description="Validate connection liveness via SELECT 1 before checkout",
+    )
+    data_retention_days: int = Field(
+        default=90,
+        description="Maximum days to retain historical prediction metadata",
+    )
 
     # ML Inference
     model_path: str = Field(
         default="ml/models/agrivision_mobilenetv2.onnx",
         description="Path to ONNX model file",
     )
+    expected_model_checksum: str | None = Field(
+        default="69ddbe38154058081e79643af4c572c34debfd90d15ec348173682fd6e8b1070",
+        description="Expected SHA-256 checksum of the ONNX model file for integrity",
+    )
+
     confidence_threshold: float = Field(
         default=0.70,
         description="Minimum confidence for accepting predictions",

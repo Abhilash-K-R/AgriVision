@@ -72,8 +72,10 @@ ml/wandb/
 # User Private Directory (Personal study notes, Q&A - NEVER COMMIT)
 user/
 
-# CI / Workflows (Shelved temporarily pending workflow token scope)
-.github/
+# CI / Workflows
+!.github/
+!.github/workflows/
+!.github/workflows/*
 
 # OS & IDE Files
 .DS_Store

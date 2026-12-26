@@ -3,20 +3,29 @@
 Handles image uploading, model inference, and database interactions.
 """
 
+import time
 import uuid
 from typing import Annotated
 
 from backend.app.core.config import settings
 from backend.app.core.logging import get_logger
+from backend.app.core.metrics import START_TIME, metrics_collector
 from backend.app.core.rate_limit import limiter
+from backend.app.core.security import (
+    detect_and_validate_mime,
+    validate_and_strip_image,
+)
 from backend.app.db.database import get_db
 from backend.app.db.models import Feedback as FeedbackModel
 from backend.app.db.models import Prediction as PredictionModel
 from backend.app.schemas.prediction import (
+    DatabaseHealthInfo,
     DiagnosisResponse,
     DiseaseClass,
     FeedbackSchema,
     HealthResponse,
+    MetricsResponse,
+    ModelHealthInfo,
     PredictionHistoryItem,
     PredictionHistoryResponse,
 )
@@ -28,6 +37,7 @@ from fastapi import (
     HTTPException,
     Query,
     Request,
+    Response,
     UploadFile,
     status,
 )
@@ -39,13 +49,65 @@ logger = get_logger(__name__)
 
 
 @router.get("/health", response_model=HealthResponse)
-async def health_check():
-    """Liveness/readiness check."""
+async def health_check(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    response: Response,
+) -> HealthResponse:
+    """Liveness/readiness probe reporting DB latency and ML model status."""
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    db_ok = False
+    db_latency: float | None = None
+    t0 = time.perf_counter()
+    try:
+        await db.execute(select(1))
+        db_latency = round((time.perf_counter() - t0) * 1000.0, 2)
+        db_ok = True
+    except Exception as e:
+        logger.warning(f"Database health check probe failed: {e}")
+        db_ok = False
+
+    # Check model service readiness
+    model_loaded = False
+    model_checksum: str | None = None
+    model_pre_warmed = False
+    try:
+        svc = get_inference_service()
+        model_loaded = svc.session is not None
+        model_checksum = svc.model_checksum
+        model_pre_warmed = getattr(svc, "is_warmed", False)
+    except Exception as e:
+        logger.warning(f"Model health probe inspection warning: {e}")
+        model_loaded = False
+
+    is_prod = settings.environment.lower() in ("production", "prod")
+    status_str = "healthy" if (not is_prod or db_ok) else "degraded"
+    uptime_sec = round(time.time() - START_TIME, 2)
+
     return HealthResponse(
-        status="healthy",
-        model_loaded=True,
-        database_connected=True,
+        status=status_str,
+        version="1.0.0",
+        environment=settings.environment,
+        uptime_seconds=uptime_sec,
+        model_loaded=model_loaded,
+        database_connected=db_ok,
+        model=ModelHealthInfo(
+            loaded=model_loaded,
+            checksum=model_checksum,
+            architecture="MobileNetV2 (10-class)",
+            pre_warmed=model_pre_warmed,
+        ),
+        database=DatabaseHealthInfo(
+            connected=db_ok,
+            latency_ms=db_latency,
+        ),
     )
+
+
+@router.get("/metrics", response_model=MetricsResponse)
+async def get_metrics(response: Response) -> MetricsResponse:
+    """Operational metrics reporting throughput, latency, and triage stats."""
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    return MetricsResponse(**metrics_collector.get_summary())
 
 
 @router.post("/predict", response_model=DiagnosisResponse)
@@ -54,24 +116,36 @@ async def predict(
     image: Annotated[UploadFile, File(...)],
     db: Annotated[AsyncSession, Depends(get_db)],
     request: Request,
-):
+) -> DiagnosisResponse:
     """Run disease diagnosis on uploaded image."""
     # Validate file size
     image_bytes = await image.read()
     if len(image_bytes) > settings.max_image_size_bytes:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="Image too large",
+            detail=f"Image size exceeds limit of {settings.max_image_size_mb}MB",
         )
 
-    # Perform inference
+    # Upload hardening: Validate magic bytes (JPEG/PNG/WebP)
+    detect_and_validate_mime(image_bytes)
+
+    # Sanitize image: Check dimensions (max 4096px / 16MP) and strip EXIF GPS metadata
+    sanitized_bytes, _, _ = validate_and_strip_image(image_bytes)
+
+    # Perform inference on sanitized, privacy-safe image
     service = get_inference_service()
 
     # Compute image hash for persistence
-    img_hash = service.compute_image_hash(image_bytes)
+    img_hash = service.compute_image_hash(sanitized_bytes)
 
-    predicted_class, confidence = service.predict(image_bytes)
+    t_inf_start = time.perf_counter()
+    predicted_class, confidence = service.predict(sanitized_bytes)
+    inf_latency_ms = round((time.perf_counter() - t_inf_start) * 1000.0, 2)
+    probabilities = service.get_all_probabilities(sanitized_bytes)
     rejected = service.should_reject(confidence)
+
+    # Record operational metrics
+    metrics_collector.record_prediction(rejected, inf_latency_ms)
 
     try:
         result_class = DiseaseClass(predicted_class)
@@ -79,10 +153,7 @@ async def predict(
         result_class = None
         rejected = True
 
-    if rejected:
-        result_class = None
-    result_conf = confidence if not rejected else None
-    care_advice = service.get_care_advice(result_class) if result_class else None
+    care_advice = service.get_care_advice(result_class.value) if result_class else None
 
     # Log prediction details with request ID
     logger.info(
@@ -95,65 +166,125 @@ async def predict(
         },
     )
 
-    # Persist to database
-    prediction = PredictionModel(
-        id=str(uuid.uuid4()),
-        disease_class=result_class,
-        confidence=result_conf,
-        rejected=rejected,
-        rejection_reason="Confidence too low" if rejected else None,
-        care_advice=care_advice,
-        image_hash=img_hash,
+    pred_id = str(uuid.uuid4())
+    from datetime import datetime, timezone
+
+    ts = datetime.now(timezone.utc)
+    rejection_msg = (
+        (
+            f"Not recognized as a tomato plant (confidence: {round(confidence * 100)}% "
+            f"vs {int(settings.confidence_threshold * 100)}% threshold). "
+            "AgriVision exclusively analyzes tomato plants. Please upload a clear "
+            "photo of a tomato leaf to proceed with diagnosis."
+        )
+        if rejected
+        else None
     )
-    db.add(prediction)
-    await db.commit()
+
+    # Persist to database if available
+    if db is not None:
+        try:
+            prediction = PredictionModel(
+                id=pred_id,
+                disease_class=result_class.value if result_class else None,
+                confidence=confidence,
+                rejected=rejected,
+                rejection_reason=rejection_msg,
+                care_advice=care_advice,
+                image_hash=img_hash,
+                timestamp=ts,
+            )
+            db.add(prediction)
+            await db.commit()
+        except Exception as e:
+            if settings.environment.lower() in ("production", "prod"):
+                logger.error(f"Database write failure in production: {e}")
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Database unavailable for storing prediction",
+                ) from e
+            logger.warning(
+                f"Could not persist prediction to database (dev fallback active): {e}"
+            )
 
     return DiagnosisResponse(
-        prediction_id=prediction.id,
+        prediction_id=pred_id,
         disease_class=result_class,
-        confidence=result_conf,
+        confidence=confidence,
         rejected=rejected,
-        rejection_reason=prediction.rejection_reason,
+        rejection_reason=rejection_msg,
         care_advice=care_advice,
-        timestamp=prediction.timestamp,
+        probabilities=probabilities,
+        timestamp=ts,
     )
 
 
 @router.post("/feedback", status_code=status.HTTP_201_CREATED)
+@limiter.limit("20/minute")
 async def submit_feedback(
     feedback: FeedbackSchema,
     db: Annotated[AsyncSession, Depends(get_db)],
-):
+    request: Request,
+) -> dict[str, str]:
     """Submit farmer feedback on a prediction."""
-    new_feedback = FeedbackModel(
-        id=str(uuid.uuid4()),
-        prediction_id=feedback.prediction_id,
-        is_correct=feedback.is_correct,
-        notes=feedback.notes,
-    )
-    db.add(new_feedback)
-    await db.commit()
+    try:
+        new_feedback = FeedbackModel(
+            id=str(uuid.uuid4()),
+            prediction_id=feedback.prediction_id,
+            is_correct=feedback.is_correct,
+            notes=feedback.notes,
+        )
+        db.add(new_feedback)
+        await db.commit()
+        metrics_collector.record_feedback()
+
+    except Exception as e:
+        if settings.environment.lower() in ("production", "prod"):
+            logger.error(f"Feedback persist failed in production: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Database unavailable for storing feedback",
+            ) from e
+        logger.warning(
+            f"Could not persist feedback to database (dev fallback active): {e}"
+        )
     return {"message": "Feedback submitted successfully"}
 
 
 @router.get("/history", response_model=PredictionHistoryResponse)
+@limiter.limit("30/minute")
 async def get_history(
+    request: Request,
+    response: Response,
     db: Annotated[AsyncSession, Depends(get_db)],
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
-):
+) -> PredictionHistoryResponse:
     """Retrieve prediction history."""
+    response.headers["Cache-Control"] = "private, no-cache, no-store, must-revalidate"
+    try:
+        total = await db.scalar(select(func.count(PredictionModel.id)))
 
-    total = await db.scalar(select(func.count(PredictionModel.id)))
-
-    stmt = (
-        select(PredictionModel)
-        .order_by(PredictionModel.timestamp.desc())
-        .offset((page - 1) * page_size)
-        .limit(page_size)
-    )
-    result = await db.execute(stmt)
-    predictions = result.scalars().all()
+        stmt = (
+            select(PredictionModel)
+            .order_by(PredictionModel.timestamp.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        result = await db.execute(stmt)
+        predictions = result.scalars().all()
+    except Exception as e:
+        if settings.environment.lower() in ("production", "prod"):
+            logger.error(f"History retrieval failed in production: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Database unavailable for retrieving history",
+            ) from e
+        logger.warning(
+            f"Could not retrieve history from database (dev fallback active): {e}"
+        )
+        total = 0
+        predictions = []
 
     return PredictionHistoryResponse(
         predictions=[

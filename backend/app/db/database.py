@@ -1,14 +1,18 @@
 """Database connection and session management.
 
-Provides async SQLAlchemy setup for Neon PostgreSQL.
+Provides async SQLAlchemy setup with connection pooling and fail-fast guarantees.
 """
 
 from collections.abc import AsyncGenerator
+from typing import Any
 
 from backend.app.core.config import settings
+from backend.app.core.logging import get_logger
 from backend.app.db.models import Base
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
+
+logger = get_logger(__name__)
 
 
 # Convert PostgreSQL URL to async format if needed
@@ -19,15 +23,33 @@ def get_async_database_url(url: str) -> str:
     return url
 
 
+def get_engine_kwargs() -> dict[str, Any]:
+    """Build engine connection parameters and pool configuration.
+
+    Uses NullPool for serverless endpoints (Neon with PgBouncer) and in development.
+    Uses bounded QueuePool with health checks for persistent production instances.
+    """
+    kwargs: dict[str, Any] = {
+        "echo": False,
+        "future": True,
+        "pool_pre_ping": settings.db_pool_pre_ping,
+    }
+
+    # Serverless Neon or local development without persistent sockets
+    if "-pooler" in settings.database_url or settings.environment == "development":
+        kwargs["poolclass"] = NullPool
+    else:
+        kwargs["pool_size"] = settings.db_pool_size
+        kwargs["max_overflow"] = settings.db_max_overflow
+        kwargs["pool_timeout"] = settings.db_pool_timeout
+        kwargs["pool_recycle"] = settings.db_pool_recycle
+
+    return kwargs
+
+
 # Create async engine
 DATABASE_URL = get_async_database_url(settings.database_url)
-
-engine = create_async_engine(
-    DATABASE_URL,
-    echo=False,
-    poolclass=NullPool,  # Use NullPool for serverless database like Neon
-    future=True,
-)
+engine = create_async_engine(DATABASE_URL, **get_engine_kwargs())
 
 # Create async session factory
 AsyncSessionLocal = async_sessionmaker(
@@ -41,9 +63,6 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """Dependency for getting database session.
 
     Yields async database session and ensures cleanup.
-
-    Yields:
-        AsyncSession: Database session
     """
     async with AsyncSessionLocal() as session:
         try:
@@ -59,10 +78,27 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 async def create_tables() -> None:
     """Create database tables if they don't exist.
 
-    This should be run on application startup.
+    In production: Fails fast if the database cannot be connected.
+    In development: Logs a warning and falls back gracefully to allow offline testing.
     """
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    try:
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        logger.info("Database connection and schema verified successfully.")
+    except Exception as e:
+        if settings.environment == "production":
+            logger.critical(
+                f"FATAL: Production database connection failed: {e}. "
+                "Failing fast to prevent silent data loss or service degradation."
+            )
+            raise RuntimeError(
+                f"Production database connection failed: {e}. "
+                "Verify Neon PostgreSQL connection string and Alembic migrations."
+            ) from e
+        logger.warning(
+            f"Database connection skipped during startup: {e}. "
+            "Running in local fallback mode without active PostgreSQL database."
+        )
 
 
 async def drop_tables() -> None:

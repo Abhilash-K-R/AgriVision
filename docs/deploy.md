@@ -1,26 +1,57 @@
-# Deployment Guide: AgriVision
+# Deployment Guide: AgriVision (Native Cloud Architecture)
 
-## Frontend (Vercel)
-1. Push your code to a GitHub repository.
-2. Sign into [Vercel](https://vercel.com/) and import your project.
-3. Configure settings:
-   - Framework Preset: Vite
-   - Root Directory: `frontend/`
-   - Build Command: `npm run build`
-   - Output Directory: `dist`
-4. Set Environment Variables (`VITE_API_URL`).
-5. Deploy.
+Per [ADR 0018](adr/0018-pausing-docker-for-native-runtime-simplicity.md), AgriVision deploys using managed **native Python (Render)** and **static edge hosting (Vercel)** paired with **Neon Serverless PostgreSQL**—no Docker container daemon required.
 
-## Backend (Render)
-1. Create a new "Web Service" on [Render](https://render.com/).
-2. Connect your GitHub repository.
-3. Configure settings:
-   - Build Command: `pip install -r requirements.txt`
-   - Start Command: `uvicorn main:app --host 0.0.0.0 --port 8000`
-4. Set Environment Variables:
-   - `DATABASE_URL`: Connection string from Neon PostgreSQL.
-   - `SECRET_KEY`: A secure random string.
+---
 
-## Security Considerations
-- Ensure `CORS_ORIGINS` is set correctly to your frontend domain in the backend environment variables.
-- Use strong, unique secrets for database connections and application keys.
+## 1. Database (Neon PostgreSQL)
+1. Create a PostgreSQL project on [Neon](https://neon.tech/) (`sslmode=require`).
+2. Copy the connection URI (`postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require`).
+3. Apply Alembic migrations once from your local environment (or during Render pre-deploy):
+   ```bash
+   # Ensure DATABASE_URL points to Neon
+   alembic -c backend/alembic.ini upgrade head
+   ```
+
+---
+
+## 2. Backend API (Render Native Python Web Service)
+1. Create a new **Web Service** on [Render](https://render.com/) connected to your repository (Root Directory: `.`).
+2. Configure **Runtime:** Python 3 (`3.12+`).
+3. Set build & start commands:
+   - **Build Command:** `pip install -r backend/requirements.txt`
+   - **Pre-Deploy Command:** `alembic -c backend/alembic.ini upgrade head`
+   - **Start Command:** `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/api/v1/health`
+4. Configure required Environment Variables:
+   - `ENVIRONMENT=production` (enforces fail-fast DB startup, fail-fast checksum verification, and HTTP 503 on DB write failures)
+   - `DATABASE_URL=<Neon PostgreSQL connection string>`
+   - `CORS_ORIGINS=https://your-vercel-app.vercel.app`
+   - `EXPECTED_MODEL_CHECKSUM=69ddbe38154058081e79643af4c572c34debfd90d15ec348173682fd6e8b1070`
+   - `LOG_FORMAT=json`
+   - `LOG_LEVEL=INFO`
+   - `CONFIDENCE_THRESHOLD=0.70`
+   - `MAX_IMAGE_SIZE_MB=5`
+   - `DATA_RETENTION_DAYS=90`
+
+---
+
+## 3. Frontend Web App (Vercel)
+1. Sign into [Vercel](https://vercel.com/) and import your GitHub repository.
+2. Configure settings:
+   - **Framework Preset:** Vite
+   - **Root Directory:** `frontend`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+3. Set Environment Variable:
+   - `VITE_API_URL=https://your-render-backend.onrender.com`
+4. Deploy and copy your Vercel origin URL back into Render's `CORS_ORIGINS`.
+
+---
+
+## 4. Post-Deploy Smoke Check
+```bash
+# Confirm live readiness, model checksum, pre-warming, and Neon DB latency
+curl https://your-render-backend.onrender.com/api/v1/health
+```
+Ensure `"status": "healthy"`, `"model_loaded": true`, `"pre_warmed": true`, and `"database_connected": true`.

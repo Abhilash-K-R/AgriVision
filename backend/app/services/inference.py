@@ -6,13 +6,15 @@ Handles model loading, image preprocessing, and inference with confidence thresh
 from __future__ import annotations
 
 import hashlib
+import time
 from io import BytesIO
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from backend.app.core.config import settings
 from backend.app.core.logging import get_logger
+from numpy.typing import NDArray
 from PIL import Image
 from PIL.Image import Resampling
 
@@ -21,28 +23,79 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-# Disease class mapping
+# Disease class mapping for comprehensive 10-class tomato diagnostics
 DISEASE_CLASSES = {
-    0: "healthy",
+    0: "bacterial_spot",
     1: "early_blight",
-    2: "late_blight",
+    2: "healthy",
+    3: "late_blight",
+    4: "leaf_mold",
+    5: "septoria_leaf_spot",
+    6: "spider_mites",
+    7: "target_spot",
+    8: "mosaic_virus",
+    9: "yellow_leaf_curl_virus",
 }
 
-# Care advice per disease
+# Care advice and actionable next steps per tomato health condition
 CARE_ADVICE = {
     "healthy": (
-        "Your tomato plant appears healthy! Continue regular "
-        "monitoring and proper care."
+        "Your tomato plant is healthy and in good condition with no disease detected! "
+        "Continue regular watering at the base and inspect leaves weekly."
     ),
     "early_blight": (
-        "Early Blight detected. Remove affected leaves immediately. "
-        "Apply fungicide spray and improve air circulation around plants. "
-        "Avoid overhead watering."
+        "Early Blight detected on tomato foliage. Next Steps: "
+        "1) Prune and safely dispose of affected lower leaves. "
+        "2) Apply an approved copper or chlorothalonil fungicide. "
+        "3) Mulch around plant base and water at soil level."
     ),
     "late_blight": (
-        "Late Blight detected. This is serious. Remove and destroy infected plants. "
-        "Apply copper-based fungicide immediately. Avoid wet conditions. "
-        "Consider consulting a local agronomist urgently."
+        "Late Blight detected on tomato foliage (High Urgency). Next Steps: "
+        "1) Immediately isolate and prune water-soaked dark lesions. "
+        "2) Apply protectant or systemic fungicides promptly. "
+        "3) Keep tomato foliage dry and maximize air circulation between plants."
+    ),
+    "bacterial_spot": (
+        "Bacterial Spot detected on tomato foliage. Next Steps: "
+        "1) Apply copper-based bactericide sprays during early infection. "
+        "2) Avoid overhead irrigation to prevent bacteria spreading via water splash. "
+        "3) Sanitize pruning shears and remove severely spotted leaves."
+    ),
+    "leaf_mold": (
+        "Leaf Mold detected on tomato foliage. Next Steps: "
+        "1) Increase spacing and pruning to maximize canopy airflow. "
+        "2) Lower humidity levels below 85% in greenhouses. "
+        "3) Apply preventative bio-fungicides or copper sprays if infection spreads."
+    ),
+    "septoria_leaf_spot": (
+        "Septoria Leaf Spot detected on tomato foliage. Next Steps: "
+        "1) Remove diseased leaves with small circular spots and dark borders. "
+        "2) Apply organic copper spray or appropriate fungicide. "
+        "3) Avoid working with wet foliage and practice crop rotation."
+    ),
+    "spider_mites": (
+        "Two-Spotted Spider Mites detected on tomato foliage. Next Steps: "
+        "1) Spray undersides of leaves with insecticidal soap or neem oil. "
+        "2) Increase plant humidity to deter mite reproduction. "
+        "3) Introduce predatory beneficial insects (e.g. Phytoseiulus) for biocontrol."
+    ),
+    "target_spot": (
+        "Target Spot detected on tomato foliage. Next Steps: "
+        "1) Remove necrotic foliage showing target-like concentric lesions. "
+        "2) Improve sunlight penetration and plant row spacing. "
+        "3) Apply protective fungicides containing azoxystrobin or copper."
+    ),
+    "mosaic_virus": (
+        "Tomato Mosaic Virus detected on foliage (Viral Infection). Next Steps: "
+        "1) Immediately remove and destroy infected plants (do not compost). "
+        "2) Disinfect all pruning tools with 10% bleach solution. "
+        "3) Control aphid vectors and wash hands before handling healthy plants."
+    ),
+    "yellow_leaf_curl_virus": (
+        "Tomato Yellow Leaf Curl Virus (TYLCV) detected (Vector-Borne). Next Steps: "
+        "1) Aggressively control whitefly vectors with yellow traps and soap. "
+        "2) Rogue out and destroy stunted, curled plants immediately. "
+        "3) Use reflective silver mulches to repel whitefly populations."
     ),
 }
 
@@ -63,20 +116,79 @@ class InferenceService:
         self.session: ort.InferenceSession | None = None
         self.input_name: str | None = None
         self.output_name: str | None = None
+        self.model_checksum: str = ""
+        self.is_warmed: bool = False
+        self.warmup_latency_ms: float = 0.0
         self._load_model()
 
+    def warmup(self) -> float:
+        """Execute synthetic dummy inference pass to pre-warm ONNX session buffers.
+
+        Allocates execution provider memory, compiles internal kernel graphs,
+        and avoids the cold-start first-request latency penalty.
+
+        Returns:
+            Warmup execution latency in milliseconds.
+        """
+        if self.session is None or self.input_name is None:
+            return 0.0
+
+        t0 = time.perf_counter()
+        dummy_tensor = np.zeros((1, 3, 224, 224), dtype=np.float32)
+        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32).reshape(1, 3, 1, 1)
+        std = np.array([0.229, 0.224, 0.225], dtype=np.float32).reshape(1, 3, 1, 1)
+        normalized_dummy = (dummy_tensor - mean) / std
+
+        self.session.run(None, {self.input_name: normalized_dummy})
+        self.warmup_latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        self.is_warmed = True
+        logger.info(
+            f"ONNX model pre-warmed successfully in {self.warmup_latency_ms}ms",
+            extra={"warmup_latency_ms": self.warmup_latency_ms},
+        )
+        return self.warmup_latency_ms
+
+    def compute_checksum(self) -> str:
+        """Compute SHA-256 checksum of model artifact for integrity verification."""
+        if not self.model_path.exists():
+            return ""
+        sha256 = hashlib.sha256()
+        with open(self.model_path, "rb") as f:
+            while chunk := f.read(65536):
+                sha256.update(chunk)
+        return sha256.hexdigest()
+
     def _load_model(self) -> None:
-        """Load ONNX model into memory.
+        """Load ONNX model into memory and verify cryptographic checksum.
 
         Raises:
             FileNotFoundError: If model file doesn't exist
-            RuntimeError: If model fails to load
+            RuntimeError: If model fails to load or checksum verification fails
         """
         try:
             import onnxruntime as ort
 
             if not self.model_path.exists():
                 raise FileNotFoundError(f"Model file not found: {self.model_path}")
+
+            self.model_checksum = self.compute_checksum()
+            logger.info(
+                f"Model file: {self.model_path} (SHA-256: {self.model_checksum})"
+            )
+
+            # Cryptographic checksum integrity check
+            if settings.expected_model_checksum:
+                expected = settings.expected_model_checksum.lower()
+                actual = self.model_checksum.lower()
+                if actual != expected:
+                    msg = (
+                        f"Model checksum verification failed! Expected {expected}, "
+                        f"computed {actual}. File may be corrupted or truncated."
+                    )
+                    if settings.environment == "production":
+                        logger.critical(f"FATAL: {msg}")
+                        raise RuntimeError(msg)
+                    logger.warning(msg)
 
             self.session = ort.InferenceSession(
                 str(self.model_path), providers=["CPUExecutionProvider"]
@@ -86,9 +198,15 @@ class InferenceService:
             self.input_name = self.session.get_inputs()[0].name
             self.output_name = self.session.get_outputs()[0].name
 
+            # Pre-warm session to eliminate cold-start latency spike
+            self.warmup()
+
             logger.info(
                 "ONNX model loaded successfully",
-                extra={"model_path": str(self.model_path)},
+                extra={
+                    "model_path": str(self.model_path),
+                    "checksum": self.model_checksum,
+                },
             )
         except ImportError as err:
             raise RuntimeError(
@@ -98,7 +216,7 @@ class InferenceService:
             logger.error(f"Failed to load ONNX model: {e}")
             raise
 
-    def preprocess_image(self, image_bytes: bytes) -> np.ndarray:
+    def preprocess_image(self, image_bytes: bytes) -> NDArray[np.float32]:
         """Preprocess image bytes for model inference.
 
         Args:
@@ -130,7 +248,18 @@ class InferenceService:
         # Add batch dimension
         img_array = np.expand_dims(img_array, axis=0)
 
-        return img_array
+        return np.asarray(img_array, dtype=np.float32)
+
+    def _extract_probabilities(self, outputs: list[Any]) -> NDArray[np.float32]:
+        """Extract and normalize probabilities with softmax fallback."""
+        raw = np.asarray(outputs[0][0], dtype=np.float32)
+        if np.isclose(float(np.sum(raw)), 1.0, atol=1e-2) and bool((raw >= 0).all()):
+            return np.asarray(raw, dtype=np.float32)
+        exp_logits = np.exp(raw - np.max(raw))
+        probs: NDArray[np.float32] = np.asarray(
+            exp_logits / np.sum(exp_logits), dtype=np.float32
+        )
+        return probs
 
     def predict(self, image_bytes: bytes) -> tuple[str, float]:
         """Run inference on image bytes.
@@ -153,7 +282,7 @@ class InferenceService:
         outputs = self.session.run([self.output_name], {self.input_name: input_tensor})
 
         # Get probabilities
-        probabilities = outputs[0][0]
+        probabilities = self._extract_probabilities(outputs)
         predicted_idx = int(np.argmax(probabilities))
         confidence = float(np.max(probabilities))
 
@@ -168,6 +297,22 @@ class InferenceService:
         )
 
         return predicted_class, confidence
+
+    def get_all_probabilities(self, image_bytes: bytes) -> dict[str, float]:
+        """Return the probability distribution across all disease classes."""
+        if self.session is None:
+            raise RuntimeError("Model not loaded")
+        if self.input_name is None or self.output_name is None:
+            raise RuntimeError("Model input/output names are unavailable")
+
+        input_tensor = self.preprocess_image(image_bytes)
+        outputs = self.session.run([self.output_name], {self.input_name: input_tensor})
+        probabilities = self._extract_probabilities(outputs)
+        return {
+            DISEASE_CLASSES[i]: float(p)
+            for i, p in enumerate(probabilities)
+            if i in DISEASE_CLASSES
+        }
 
     def should_reject(self, confidence: float) -> bool:
         """Check if prediction should be rejected due to low confidence.

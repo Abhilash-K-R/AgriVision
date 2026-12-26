@@ -1,21 +1,28 @@
-"""Structured logging configuration with request ID support.
+"""Structured logging configuration with JSON formatting and request ID support.
 
-Provides JSON-like structured logs and middleware for correlating requests.
+Provides standard single-line JSON structured logs for cloud ingestion and
+RequestIdMiddleware for distributed tracing across services.
 """
 
+from __future__ import annotations
+
+import json
 import logging
 import uuid
 from contextvars import ContextVar
+from datetime import datetime, timezone
+from typing import Any
 
 from fastapi import Request
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.responses import Response
 
-# Context variable for request ID
+# Context variable for correlating logs to the active HTTP request ID
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 
 
 class RequestIdFilter(logging.Filter):
-    """Inject request ID into log records."""
+    """Inject active request ID into standard logging records."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         request_id = request_id_var.get()
@@ -23,51 +30,108 @@ class RequestIdFilter(logging.Filter):
         return True
 
 
-def setup_logging(log_level: str = "INFO") -> None:
+class JSONFormatter(logging.Formatter):
+    """Format log records into single-line JSON objects for log aggregators."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        request_id = (
+            getattr(record, "request_id", None) or request_id_var.get() or "N/A"
+        )
+        log_payload: dict[str, Any] = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+            "request_id": request_id,
+        }
+
+        if record.exc_info:
+            log_payload["exception"] = self.formatException(record.exc_info)
+
+        # Include custom extra fields passed via extra={...}
+        standard_keys = {
+            "name",
+            "msg",
+            "args",
+            "levelname",
+            "levelno",
+            "pathname",
+            "filename",
+            "module",
+            "exc_info",
+            "exc_text",
+            "stack_info",
+            "lineno",
+            "funcName",
+            "created",
+            "msecs",
+            "relativeCreated",
+            "thread",
+            "threadName",
+            "processName",
+            "process",
+            "message",
+            "request_id",
+        }
+        for key, val in record.__dict__.items():
+            if key not in standard_keys:
+                try:
+                    json.dumps(val)
+                    log_payload[key] = val
+                except (TypeError, OverflowError):
+                    log_payload[key] = str(val)
+
+        return json.dumps(log_payload)
+
+
+def setup_logging(log_level: str = "INFO", log_format: str = "json") -> None:
     """Configure structured logging for the application.
 
     Args:
         log_level: Logging level string (e.g., "INFO", "DEBUG")
+        log_format: Logging format ("json" or "text")
     """
-    # Create formatter with request ID
-    formatter = logging.Formatter(
-        (
-            "%(asctime)s | %(levelname)s | %(name)s | "
-            "request_id=%(request_id)s | %(message)s"
-        ),
-        datefmt="%Y-%m-%dT%H:%M:%S",
-    )
-
-    # Configure root logger
-    handler = logging.StreamHandler()
-    handler.setFormatter(formatter)
-
     root_logger = logging.getLogger()
     root_logger.setLevel(getattr(logging, log_level.upper(), logging.INFO))
+
+    handler = logging.StreamHandler()
+    if log_format.lower() == "json":
+        handler.setFormatter(JSONFormatter())
+    else:
+        formatter = logging.Formatter(
+            (
+                "%(asctime)s | %(levelname)s | %(name)s | "
+                "request_id=%(request_id)s | %(message)s"
+            ),
+            datefmt="%Y-%m-%dT%H:%M:%S",
+        )
+        handler.setFormatter(formatter)
+
+    handler.addFilter(RequestIdFilter())
     root_logger.handlers = [handler]
     root_logger.addFilter(RequestIdFilter())
 
-    # Reduce noise from third-party libraries
+    # Quiet verbose third-party loggers
     logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
     logging.getLogger("uvicorn.error").setLevel(logging.WARNING)
 
 
 class RequestIdMiddleware(BaseHTTPMiddleware):
-    """Middleware to generate and track request IDs.
+    """Middleware to generate, extract, and track request IDs.
 
-    Adds X-Request-ID header to responses and stores ID in context.
+    Adds X-Request-ID header to responses and binds ID to thread-local ContextVar.
     """
 
-    async def dispatch(self, request: Request, call_next):
-        # Generate or extract request ID
+    async def dispatch(
+        self, request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
+        # Extract existing or generate fresh UUID4 request ID
         request_id = request.headers.get("X-Request-ID")
         if not request_id:
             request_id = str(uuid.uuid4())
 
-        # Set context variable
+        # Set context variable for structured logging
         token = request_id_var.set(request_id)
-
-        # Add request ID to request state for access in route handlers
         request.state.request_id = request_id
 
         try:
@@ -75,17 +139,9 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
             response.headers["X-Request-ID"] = request_id
             return response
         finally:
-            # Clean up context
             request_id_var.reset(token)
 
 
 def get_logger(name: str) -> logging.Logger:
-    """Get a logger with the given name.
-
-    Args:
-        name: Logger name (typically __name__)
-
-    Returns:
-        Configured logger instance
-    """
+    """Get a logger configured with request correlation."""
     return logging.getLogger(name)

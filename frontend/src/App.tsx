@@ -16,12 +16,12 @@ export default function App() {
               </div>
               <div>
                 <h1 className="text-lg font-bold tracking-tight">AgriVision</h1>
-                <p className="text-xs text-emerald-200/80">Crop Disease Diagnostic Intelligence</p>
+                <p className="text-xs text-emerald-200/80">Tomato Disease Diagnostic Intelligence</p>
               </div>
             </div>
             <div className="flex items-center space-x-1 bg-emerald-950/40 px-3 py-1.5 rounded-full border border-emerald-800/50 text-xs text-emerald-300">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>v1.0.0 Preview</span>
+              <span>v1.0.0 RC1</span>
             </div>
           </div>
         </header>
@@ -34,6 +34,16 @@ export default function App() {
             <Route path="/about" element={<About />} />
           </Routes>
         </main>
+
+        {/* Trust & Safety Notice Strip */}
+        <footer className="max-w-4xl w-full mx-auto px-4 pb-4 text-center">
+          <p className="text-[11px] text-text-secondary">
+            Tomato leaves only • Photos stripped of GPS/EXIF and never saved •{' '}
+            <NavLink to="/about" className="text-primary underline hover:text-primary-dark">
+              Privacy & Agricultural Disclaimer
+            </NavLink>
+          </p>
+        </footer>
 
         {/* Bottom / Sticky Navigation for Mobile First Experience */}
         <nav className="bg-white border-t border-slate-200 sticky bottom-0 z-40 shadow-lg">

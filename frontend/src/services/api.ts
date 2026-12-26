@@ -1,12 +1,24 @@
-import { DiagnosisResponse, FeedbackRequest, HealthResponse, PredictionHistoryResponse } from "../types";
+import type {
+  DiagnosisResponse,
+  FeedbackRequest,
+  HealthResponse,
+  PredictionHistoryResponse,
+} from "../types/index.ts";
+import { compressImageForUpload } from "../utils/imageCompressor.ts";
 
-const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+const API_BASE =
+  typeof import.meta.env !== "undefined" && import.meta.env.VITE_API_URL
+    ? import.meta.env.VITE_API_URL
+    : "http://localhost:8000";
 const API_PREFIX = "/api/v1";
 
 // Simple error class for API errors
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  status: number;
+
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
     this.name = "ApiError";
   }
 }
@@ -35,8 +47,9 @@ export const api = {
   },
 
   async predict(imageFile: File): Promise<DiagnosisResponse> {
+    const compressed = await compressImageForUpload(imageFile);
     const form = new FormData();
-    form.append("image", imageFile);
+    form.append("image", compressed);
 
     const res = await fetch(`${API_BASE}${API_PREFIX}/predict`, {
       method: "POST",
