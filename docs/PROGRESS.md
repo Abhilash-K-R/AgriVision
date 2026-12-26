@@ -163,3 +163,10 @@
 - **Zero-Dependency Native Node 24 Frontend Unit Tests:** Authored `frontend/tests/frontend.test.ts` (5 unit tests covering disease metadata formatting, image compression guards/fallbacks, and `api.ts` error propagation) executed via `npm test` (`node --test`). Updated `.github/workflows/ci.yml` to run Python 3.11 + Node 24 + `npm test`.
 - **Verification Results:** **42/42 backend tests passed in 4.14s (92.94% coverage)**; `security.py` at 100%, `router.py` at 97%; **5/5 frontend unit tests passed**, ESLint, `tsc --noEmit`, and Vite production build green.
 - **ADR Authored:** `docs/adr/0019-testing-depth-fault-injection-and-node-native-tests.md`.
+
+## Package 9: Trust, Legal & Agricultural Safety (2026-12-26)
+- **Branch:** `feat/package-9-trust-legal` (branched from `dev`).
+- **Privacy & Terms Policies:** Authored `docs/PRIVACY_POLICY.md` and `docs/TERMS_AND_DISCLAIMER.md` aligning 100% with implemented behavior (ephemeral in-memory photos, EXIF/GPS stripping, zero raw photo storage, 90-day metadata purge, tomato-only scope, and Lab-to-Farm Domain Gap honesty).
+- **In-App Trust & Safety UI:** Centralized `TRUST_DISCLOSURES` in `frontend/src/utils/diseaseMetadata.ts`; upgraded `frontend/src/components/About.tsx` to display all 10 supported tomato classes, privacy guarantees, domain gap disclosure, and agricultural advisory disclaimer; added persistent trust footer link in `frontend/src/App.tsx`.
+- **Frontend Tests Expansion:** Added assertions in `frontend/tests/frontend.test.ts` validating `TRUST_DISCLOSURES` (6/6 frontend tests passing).
+- **ADR Authored:** `docs/adr/0020-trust-privacy-disclosures-and-agricultural-disclaimer.md`.

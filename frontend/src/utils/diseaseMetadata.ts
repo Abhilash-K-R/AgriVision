@@ -131,3 +131,14 @@ export function getDiseasePresentation(
     }
   );
 }
+
+export const TRUST_DISCLOSURES = {
+  scopeNotice:
+    "Tomato foliage only (10 conditions: 9 diseases/pests + healthy). Non-tomato plants and scans under 70% confidence are intentionally rejected.",
+  privacyNotice:
+    "Photos are stripped of EXIF/GPS location data, resized in memory, and never saved to disk or cloud storage. Only anonymous metadata is kept for up to 90 days.",
+  advisoryDisclaimer:
+    "Decision-support tool only — not a substitute for a certified agronomist or local agricultural extension officer. Verify symptoms before applying chemical treatments.",
+  domainGapDisclosure:
+    "Model trained on controlled PlantVillage lab backgrounds (81.5% validation accuracy). Outdoor shadows, glare, soil backgrounds, or blur lower prediction confidence.",
+} as const;

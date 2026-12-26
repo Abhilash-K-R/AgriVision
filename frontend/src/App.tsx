@@ -35,6 +35,16 @@ export default function App() {
           </Routes>
         </main>
 
+        {/* Trust & Safety Notice Strip */}
+        <footer className="max-w-4xl w-full mx-auto px-4 pb-4 text-center">
+          <p className="text-[11px] text-text-secondary">
+            Tomato leaves only • Photos stripped of GPS/EXIF and never saved •{' '}
+            <NavLink to="/about" className="text-primary underline hover:text-primary-dark">
+              Privacy & Agricultural Disclaimer
+            </NavLink>
+          </p>
+        </footer>
+
         {/* Bottom / Sticky Navigation for Mobile First Experience */}
         <nav className="bg-white border-t border-slate-200 sticky bottom-0 z-40 shadow-lg">
           <div className="max-w-4xl mx-auto px-6 py-3 flex justify-around">

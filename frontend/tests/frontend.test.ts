@@ -5,6 +5,7 @@ import {
   formatDiseaseLabel,
   getDiseasePresentation,
   TOMATO_DISEASE_CLASSES,
+  TRUST_DISCLOSURES,
 } from "../src/utils/diseaseMetadata.ts";
 import { compressImageForUpload } from "../src/utils/imageCompressor.ts";
 
@@ -34,6 +35,14 @@ test("getDiseasePresentation resolves every tomato class and rejected state", ()
   }
   const rejectedInfo = getDiseasePresentation(null);
   assert.equal(rejectedInfo.label, "Rejected");
+});
+
+test("TRUST_DISCLOSURES document tomato scope, privacy, and disclaimer", () => {
+  assert.match(TRUST_DISCLOSURES.scopeNotice, /tomato/i);
+  assert.match(TRUST_DISCLOSURES.privacyNotice, /exif|gps/i);
+  assert.match(TRUST_DISCLOSURES.privacyNotice, /90 days/i);
+  assert.match(TRUST_DISCLOSURES.advisoryDisclaimer, /agronomist|decision-support/i);
+  assert.match(TRUST_DISCLOSURES.domainGapDisclosure, /PlantVillage/i);
 });
 
 test("compressImageForUpload skips small files, SVG/GIF, and falls back in non-DOM runtimes", async () => {
