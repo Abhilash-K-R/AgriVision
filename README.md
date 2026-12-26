@@ -67,7 +67,7 @@ agrivision/
 ## Local Quickstart (Native Python + Node)
 
 ### Prerequisites
-- Python 3.11+ (tested locally on Python 3.14.5)
+- Python 3.12+ (tested locally on Python 3.14.5)
 - Node.js 24+ & npm (required for native `node --test` TypeScript tests)
 - Git
 

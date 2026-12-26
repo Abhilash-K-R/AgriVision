@@ -9,11 +9,12 @@ import hashlib
 import time
 from io import BytesIO
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from backend.app.core.config import settings
 from backend.app.core.logging import get_logger
+from numpy.typing import NDArray
 from PIL import Image
 from PIL.Image import Resampling
 
@@ -215,7 +216,7 @@ class InferenceService:
             logger.error(f"Failed to load ONNX model: {e}")
             raise
 
-    def preprocess_image(self, image_bytes: bytes) -> np.ndarray:
+    def preprocess_image(self, image_bytes: bytes) -> NDArray[np.float32]:
         """Preprocess image bytes for model inference.
 
         Args:
@@ -247,15 +248,15 @@ class InferenceService:
         # Add batch dimension
         img_array = np.expand_dims(img_array, axis=0)
 
-        return img_array
+        return np.asarray(img_array, dtype=np.float32)
 
-    def _extract_probabilities(self, outputs: list[np.ndarray]) -> np.ndarray:
+    def _extract_probabilities(self, outputs: list[Any]) -> NDArray[np.float32]:
         """Extract and normalize probabilities with softmax fallback."""
         raw = np.asarray(outputs[0][0], dtype=np.float32)
         if np.isclose(float(np.sum(raw)), 1.0, atol=1e-2) and bool((raw >= 0).all()):
-            return raw
+            return np.asarray(raw, dtype=np.float32)
         exp_logits = np.exp(raw - np.max(raw))
-        probs: np.ndarray = np.asarray(
+        probs: NDArray[np.float32] = np.asarray(
             exp_logits / np.sum(exp_logits), dtype=np.float32
         )
         return probs

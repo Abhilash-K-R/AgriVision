@@ -17,7 +17,7 @@ Per [ADR 0018](adr/0018-pausing-docker-for-native-runtime-simplicity.md), AgriVi
 
 ## 2. Backend API (Render Native Python Web Service)
 1. Create a new **Web Service** on [Render](https://render.com/) connected to your repository (Root Directory: `.`).
-2. Configure **Runtime:** Python 3 (`3.11+`).
+2. Configure **Runtime:** Python 3 (`3.12+`).
 3. Set build & start commands:
    - **Build Command:** `pip install -r backend/requirements.txt`
    - **Pre-Deploy Command:** `alembic -c backend/alembic.ini upgrade head`
