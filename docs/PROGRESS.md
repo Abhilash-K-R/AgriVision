@@ -170,3 +170,11 @@
 - **In-App Trust & Safety UI:** Centralized `TRUST_DISCLOSURES` in `frontend/src/utils/diseaseMetadata.ts`; upgraded `frontend/src/components/About.tsx` to display all 10 supported tomato classes, privacy guarantees, domain gap disclosure, and agricultural advisory disclaimer; added persistent trust footer link in `frontend/src/App.tsx`.
 - **Frontend Tests Expansion:** Added assertions in `frontend/tests/frontend.test.ts` validating `TRUST_DISCLOSURES` (6/6 frontend tests passing).
 - **ADR Authored:** `docs/adr/0020-trust-privacy-disclosures-and-agricultural-disclaimer.md`.
+
+## Package 10: Release Readiness & Honest Production Audit (2026-12-26)
+- **Branch:** `chore/package-10-release` (branched from `dev`).
+- **Environment Contract Sync (`.env.example`):** Added `LOG_FORMAT`, `EXPECTED_MODEL_CHECKSUM`, `DATA_RETENTION_DAYS`, and DB pooling variables matching `backend/app/core/config.py`.
+- **Docs & Deployment Reconciliation:** Updated `README.md` (native quickstart, 10 tomato classes, verified commands, honest readiness status), `docs/deploy.md` (exact `uvicorn backend.main:app` command, Render pre-deploy Alembic migration, Neon SSL, Vercel setup), and `CHANGELOG.md` (`[1.0.0-rc1]`).
+- **Release Readiness Checklist:** Authored `docs/RELEASE_CHECKLIST.md` separating Part A (verified local automated gates) from Part B (live cloud deployment, GitHub remote push/tag, real phone test, and field benchmark).
+- **UI Versioning Honesty:** Updated `frontend/src/App.tsx` header badge to `v1.0.0 RC1`.
+- **ADR Authored:** `docs/adr/0021-release-candidate-audit-and-environment-contract.md`.
