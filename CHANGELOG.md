@@ -4,6 +4,16 @@ All notable changes to **AgriVision** are documented in this file following [Kee
 
 ---
 
+## [1.1.0] - 2026-12-28 (Local Checkpoint Before Limitations & v2 Improvements)
+
+### Added & Changed
+- **ML Calibration & Coverage Fix (`ml/train.py`, `ml/evaluate_model.py`):** Replaced 3-epoch frozen-backbone training (`4.75%` real-leaf coverage) with two-stage fine-tuning + Frozen-BN Outlier Exposure (`95.40%` validation accuracy across 500 held-out samples, `87.00%` tomato coverage @ `0.70`, `99.08%` accepted precision, `100.00%` out-of-scope distractor rejection).
+- **UX Guidance (`router.py`, `ResultCard.tsx`):** Clarified `<0.70` inconclusive/rejection guidance to prompt zooming onto one clear tomato leaf while explaining non-tomato safety rejection.
+- **Limitations & Failure Modes (`docs/LIMITATIONS.md`):** Documented known ML (Lab-to-Farm Domain Gap, dual-infection blindness, crop lookalikes), backend/infra (cold starts, CGNAT rate limits, in-memory metrics, manual retention trigger), and frontend (`5 MB` pre-compression check, online-only inference) failure modes.
+- **Version Sync (`v1.1.0`):** Aligned `frontend/src/App.tsx` badge, `frontend/package.json`, and `backend/pyproject.toml` to `1.1.0` as a clean rollback checkpoint before tackling limitations locally.
+
+---
+
 ## [1.0.0-rc1] - 2026-12-26 (Verified Locally; Live Cloud & Field Testing Pending)
 
 ### Added
