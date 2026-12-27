@@ -21,7 +21,12 @@ import onnxruntime as ort
 
 from backend.app.services.inference import InferenceService, DISEASE_CLASSES
 
-from ml.train import TomatoSubset, DATA_DIR, TARGET_CLASSES, RANDOM_SEED
+from ml.train import (
+    DATA_DIR,
+    RANDOM_SEED,
+    TARGET_CLASSES,
+    get_balanced_samples_and_splits,
+)
 
 METRICS_OUTPUT_PATH = Path("ml/metrics.json")
 MODEL_PATH = Path("ml/models/agrivision_mobilenetv2.onnx")
@@ -68,27 +73,16 @@ def main():
     service = InferenceService(str(MODEL_PATH))
     print(f"[OK] Model loaded. Checksum: {service.model_checksum}")
 
-    # 1. Validation evaluation on held-out tomato dataset
-    dataset = TomatoSubset(DATA_DIR, TARGET_CLASSES, max_per_class=200)
-    import random
-    indices = list(range(len(dataset)))
-    random.seed(RANDOM_SEED)
-    random.shuffle(indices)
-    split_idx = int(0.8 * len(indices))
-    val_indices = indices[split_idx:]
-    print(f"Validation dataset size: {len(val_indices)} images")
+    # 1. Validation evaluation on stratified held-out tomato dataset
+    _, val_samples = get_balanced_samples_and_splits()
+    print(f"Validation dataset size: {len(val_samples)} images")
 
     y_true: List[int] = []
     y_pred: List[int] = []
     confidences: List[float] = []
     latencies: List[float] = []
 
-    # Map target classes to index
-    target_to_idx = {name: idx for idx, name in enumerate(TARGET_CLASSES)}
-    class_names = [DISEASE_CLASSES[i] for i in range(len(TARGET_CLASSES))]
-
-    for idx in val_indices:
-        img_path, true_label = dataset.samples[idx]
+    for img_path, true_label in val_samples:
         with open(img_path, "rb") as f:
             img_bytes = f.read()
 
@@ -174,7 +168,7 @@ def main():
         "model_architecture": "MobileNetV2 + Transfer Learning with embedded Softmax",
         "model_checksum_sha256": service.model_checksum,
         "evaluation_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "validation_samples": len(val_indices),
+        "validation_samples": len(val_samples),
         "overall_accuracy": round(overall_acc, 4),
         "mean_latency_ms": round(mean_latency, 2),
         "p95_latency_ms": round(p95_latency, 2),

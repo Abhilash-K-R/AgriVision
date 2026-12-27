@@ -178,3 +178,13 @@
 - **Release Readiness Checklist:** Authored `docs/RELEASE_CHECKLIST.md` separating Part A (verified local automated gates) from Part B (live cloud deployment, GitHub remote push/tag, real phone test, and field benchmark).
 - **UI Versioning Honesty:** Updated `frontend/src/App.tsx` header badge to `v1.0.0 RC1`.
 - **ADR Authored:** `docs/adr/0021-release-candidate-audit-and-environment-contract.md`.
+
+## Post-Audit Hotfix: ML Calibration, Coverage 18x Fix & Rejection UX (`fix/ml-calibration-and-ux`, 2026-12-27)
+- **Root Cause Caught in Live Browser Testing:** Uploading real PlantVillage leaves scored `15%` confidence because `ml/metrics.json` previously had `tomato_coverage = 4.75%` at the `0.70` threshold (3 frozen-backbone epochs produced uncalibrated flat probabilities across 10 classes).
+- **Three-Stage Stratified Calibration (`ml/train.py`, `ml/evaluate_model.py`):**
+  - Stratified 80/20 split across `250` images/class (`2,000` train / `500` val) shared with `ml/evaluate_model.py`.
+  - Stage 1 warmup (`3` epochs) + Stage 2 top-block `features[14:]` fine-tuning (`5` epochs) reached `97.00%` val accuracy.
+  - Stage 3 Frozen-BN Outlier Exposure calibrated `model.classifier` against independent synthetic OOD embeddings (`seed=999`) while locking `BatchNorm2d` running stats in `.eval()` mode.
+- **Verified ONNX Benchmarks (`ml/metrics.json`):** `95.40%` validation accuracy across 500 images, **`87.00%` tomato coverage @ 0.70** (up from `4.75%`), **`99.08%` precision on accepted scans**, **`100.00%` distractor rejection (100/100)**, `54.94 ms` mean CPU latency, SHA-256 `acf09345d6ffc58a57aaac0f0cb2a783ecb76efcac1d7f2f3be5e973cacc594f` synced across `config.py`, `.env.example`, `deploy.md`, and `model-card.md`.
+- **UX Copy Clarification:** Updated `router.py` and `ResultCard.tsx` so `<0.70` responses guide farmers to zoom onto one clear tomato leaf while explaining non-tomato rejection.
+- **ADR Authored:** `docs/adr/0022-two-stage-fine-tuning-and-frozen-bn-outlier-exposure.md`.

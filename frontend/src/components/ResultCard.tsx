@@ -54,7 +54,7 @@ export function ResultCard({ result, onFeedback }: Props) {
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold text-text">
               {isRejected
-                ? "Not a Tomato Plant / Inconclusive"
+                ? "Inconclusive / Leaf Not Verified"
                 : disease === "healthy"
                 ? "Healthy Tomato Plant"
                 : "Tomato Disease Detected"}
@@ -132,7 +132,7 @@ export function ResultCard({ result, onFeedback }: Props) {
           </div>
           <p className="text-xs text-text-secondary mt-1">
             {isRejected
-              ? "Below certainty threshold — please verify this is a tomato leaf."
+              ? "Below 70% threshold — zoom closely on ONE tomato leaf or verify plant type."
               : "High-confidence tomato leaf assessment."}
           </p>
         </div>

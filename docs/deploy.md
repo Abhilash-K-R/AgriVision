@@ -27,7 +27,7 @@ Per [ADR 0018](adr/0018-pausing-docker-for-native-runtime-simplicity.md), AgriVi
    - `ENVIRONMENT=production` (enforces fail-fast DB startup, fail-fast checksum verification, and HTTP 503 on DB write failures)
    - `DATABASE_URL=<Neon PostgreSQL connection string>`
    - `CORS_ORIGINS=https://your-vercel-app.vercel.app`
-   - `EXPECTED_MODEL_CHECKSUM=69ddbe38154058081e79643af4c572c34debfd90d15ec348173682fd6e8b1070`
+   - `EXPECTED_MODEL_CHECKSUM=acf09345d6ffc58a57aaac0f0cb2a783ecb76efcac1d7f2f3be5e973cacc594f`
    - `LOG_FORMAT=json`
    - `LOG_LEVEL=INFO`
    - `CONFIDENCE_THRESHOLD=0.70`

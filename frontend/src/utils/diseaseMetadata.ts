@@ -140,5 +140,5 @@ export const TRUST_DISCLOSURES = {
   advisoryDisclaimer:
     "Decision-support tool only — not a substitute for a certified agronomist or local agricultural extension officer. Verify symptoms before applying chemical treatments.",
   domainGapDisclosure:
-    "Model trained on controlled PlantVillage lab backgrounds (81.5% validation accuracy). Outdoor shadows, glare, soil backgrounds, or blur lower prediction confidence.",
+    "Model trained on controlled PlantVillage lab backgrounds (95.4% validation accuracy, 87.0% leaf coverage @ 0.70). Outdoor shadows, glare, soil backgrounds, or blur lower prediction confidence.",
 } as const;
