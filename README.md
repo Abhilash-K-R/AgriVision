@@ -52,6 +52,7 @@ agrivision/
 │   ├── LEARNING_LOG.md        # Engineering concepts & sample interview answers
 │   ├── PRIVACY_POLICY.md      # Plain-English privacy & ephemeral image policy
 │   ├── TERMS_AND_DISCLAIMER.md# Agricultural scope & advisory disclaimer
+│   ├── LIMITATIONS.md         # Full-stack failure modes, domain gap & v2 boundaries
 │   ├── data-retention.md      # 90-day database purge contract
 │   ├── model-card.md          # Benchmarks, threshold tuning & domain gap disclosure
 │   ├── deploy.md              # Native Python (Render) & Vercel deployment guide

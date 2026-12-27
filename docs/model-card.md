@@ -1,5 +1,7 @@
 # Model Card: AgriVision Tomato Disease Diagnostic Intelligence (v1.0-tomato10) 🍅
 
+> For system-wide infrastructure, frontend, and operational failure modes, see [`docs/LIMITATIONS.md`](LIMITATIONS.md).
+
 ## 1. Overview & Model Details
 - **Model Name:** AgriVision MobileNetV2 10-Class Tomato Classifier (Calibrated Two-Stage + Frozen-BN Outlier Exposure)
 - **Model Version:** `v1.0.0-tomato10`
