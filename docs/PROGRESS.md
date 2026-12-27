@@ -189,3 +189,4 @@
 - **UX Copy Clarification:** Updated `router.py` and `ResultCard.tsx` so `<0.70` responses guide farmers to zoom onto one clear tomato leaf while explaining non-tomato rejection.
 - **ADR Authored:** `docs/adr/0022-two-stage-fine-tuning-and-frozen-bn-outlier-exposure.md`.
 - **Limitations & Failure Modes Documented (2026-12-28):** Created `docs/LIMITATIONS.md` recording ML, backend/infrastructure, and frontend field failure modes (including the real-world iStock Early Blight -> Late Blight domain-gap miss and pre-compression 5MB UI guard) linked from `README.md` and `docs/model-card.md`.
+- **v1.1.0 Checkpoint Prep (`chore/bump-v1.1.0`, 2026-12-28):** Synced version labels (`App.tsx`, `frontend/package.json`, `backend/pyproject.toml`, `CHANGELOG.md`) to `1.1.0` for `dev` -> `main` PR merge and `v1.1.0` Git tag checkpoint. Next: work locally on `docs/LIMITATIONS.md` improvements before cloud deployment.

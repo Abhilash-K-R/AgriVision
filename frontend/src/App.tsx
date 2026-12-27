@@ -21,7 +21,7 @@ export default function App() {
             </div>
             <div className="flex items-center space-x-1 bg-emerald-950/40 px-3 py-1.5 rounded-full border border-emerald-800/50 text-xs text-emerald-300">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>v1.0.0 RC1</span>
+              <span>v1.1.0</span>
             </div>
           </div>
         </header>
