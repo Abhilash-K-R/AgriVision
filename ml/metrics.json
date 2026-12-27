@@ -1,221 +1,221 @@
 {
   "model_version": "v1.0.0-tomato10",
   "model_architecture": "MobileNetV2 + Transfer Learning with embedded Softmax",
-  "model_checksum_sha256": "69ddbe38154058081e79643af4c572c34debfd90d15ec348173682fd6e8b1070",
-  "evaluation_timestamp": "2026-11-14T06:57:44Z",
-  "validation_samples": 400,
-  "overall_accuracy": 0.815,
-  "mean_latency_ms": 49.19,
-  "p95_latency_ms": 68.91,
+  "model_checksum_sha256": "acf09345d6ffc58a57aaac0f0cb2a783ecb76efcac1d7f2f3be5e973cacc594f",
+  "evaluation_timestamp": "2026-12-27T18:10:36Z",
+  "validation_samples": 500,
+  "overall_accuracy": 0.954,
+  "mean_latency_ms": 54.94,
+  "p95_latency_ms": 70.83,
   "out_of_scope_rejection_rate_at_0_70": 1.0,
   "per_class_metrics": {
     "bacterial_spot": {
-      "precision": 0.8085,
-      "recall": 0.8444,
-      "f1_score": 0.8261,
-      "support": 45
+      "precision": 0.96,
+      "recall": 0.96,
+      "f1_score": 0.96,
+      "support": 50
     },
     "early_blight": {
-      "precision": 0.9524,
-      "recall": 0.5128,
-      "f1_score": 0.6667,
-      "support": 39
+      "precision": 0.9375,
+      "recall": 0.9,
+      "f1_score": 0.9184,
+      "support": 50
     },
     "healthy": {
-      "precision": 0.8958,
-      "recall": 0.9773,
-      "f1_score": 0.9348,
-      "support": 44
+      "precision": 0.9434,
+      "recall": 1.0,
+      "f1_score": 0.9709,
+      "support": 50
     },
     "late_blight": {
-      "precision": 0.6842,
-      "recall": 0.7647,
-      "f1_score": 0.7222,
-      "support": 34
+      "precision": 0.9216,
+      "recall": 0.94,
+      "f1_score": 0.9307,
+      "support": 50
     },
     "leaf_mold": {
-      "precision": 0.9062,
-      "recall": 0.8056,
-      "f1_score": 0.8529,
-      "support": 36
+      "precision": 1.0,
+      "recall": 0.9,
+      "f1_score": 0.9474,
+      "support": 50
     },
     "septoria_leaf_spot": {
-      "precision": 0.9697,
-      "recall": 0.8,
-      "f1_score": 0.8767,
-      "support": 40
+      "precision": 0.8929,
+      "recall": 1.0,
+      "f1_score": 0.9434,
+      "support": 50
     },
     "spider_mites": {
-      "precision": 0.6393,
-      "recall": 0.9512,
-      "f1_score": 0.7647,
-      "support": 41
+      "precision": 0.98,
+      "recall": 0.98,
+      "f1_score": 0.98,
+      "support": 50
     },
     "target_spot": {
-      "precision": 0.6809,
-      "recall": 0.7273,
-      "f1_score": 0.7033,
-      "support": 44
+      "precision": 0.9388,
+      "recall": 0.92,
+      "f1_score": 0.9293,
+      "support": 50
     },
     "mosaic_virus": {
-      "precision": 0.9459,
-      "recall": 0.8974,
-      "f1_score": 0.9211,
-      "support": 39
+      "precision": 0.9804,
+      "recall": 1.0,
+      "f1_score": 0.9901,
+      "support": 50
     },
     "yellow_leaf_curl_virus": {
-      "precision": 0.8889,
-      "recall": 0.8421,
-      "f1_score": 0.8649,
-      "support": 38
+      "precision": 1.0,
+      "recall": 0.94,
+      "f1_score": 0.9691,
+      "support": 50
     }
   },
   "confusion_matrix": [
     [
-      38,
-      1,
-      0,
-      5,
-      0,
-      1,
-      0,
-      0,
-      0,
-      0
-    ],
-    [
-      4,
-      20,
-      0,
-      3,
-      2,
-      0,
-      1,
-      5,
-      1,
-      3
-    ],
-    [
-      0,
-      0,
-      43,
-      0,
-      0,
-      0,
-      1,
-      0,
-      0,
-      0
-    ],
-    [
-      0,
-      0,
-      0,
-      26,
-      0,
-      0,
-      4,
-      4,
-      0,
-      0
-    ],
-    [
-      0,
-      0,
-      0,
-      0,
-      29,
-      0,
-      4,
-      3,
-      0,
-      0
-    ],
-    [
-      3,
-      0,
-      1,
-      1,
-      0,
-      32,
-      0,
-      1,
-      1,
-      1
-    ],
-    [
+      48,
       0,
       0,
       0,
       0,
       0,
       0,
-      39,
       2,
       0,
       0
     ],
     [
-      1,
       0,
-      3,
-      1,
-      0,
-      0,
-      7,
-      32,
-      0,
-      0
-    ],
-    [
-      0,
-      0,
-      1,
-      1,
-      1,
-      0,
-      1,
-      0,
-      35,
-      0
-    ],
-    [
-      1,
-      0,
-      0,
-      1,
-      0,
+      45,
       0,
       4,
       0,
       0,
-      32
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      50,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      2,
+      47,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      45,
+      4,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      50,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      49,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      0,
+      2,
+      1,
+      46,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      50,
+      0
+    ],
+    [
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      47
     ]
   ],
   "threshold_tuning_analysis": {
     "0.5": {
-      "tomato_accuracy": 0.9894,
-      "tomato_coverage": 0.235,
+      "tomato_accuracy": 0.9772,
+      "tomato_coverage": 0.966,
       "out_of_scope_rejection_rate": 1.0
     },
     "0.6": {
-      "tomato_accuracy": 0.9773,
-      "tomato_coverage": 0.11,
+      "tomato_accuracy": 0.9891,
+      "tomato_coverage": 0.914,
       "out_of_scope_rejection_rate": 1.0
     },
     "0.7": {
-      "tomato_accuracy": 1.0,
-      "tomato_coverage": 0.0475,
+      "tomato_accuracy": 0.9908,
+      "tomato_coverage": 0.87,
       "out_of_scope_rejection_rate": 1.0
     },
     "0.75": {
-      "tomato_accuracy": 1.0,
-      "tomato_coverage": 0.025,
+      "tomato_accuracy": 0.9929,
+      "tomato_coverage": 0.848,
       "out_of_scope_rejection_rate": 1.0
     },
     "0.8": {
-      "tomato_accuracy": 1.0,
-      "tomato_coverage": 0.01,
+      "tomato_accuracy": 0.9975,
+      "tomato_coverage": 0.812,
       "out_of_scope_rejection_rate": 1.0
     }
   }

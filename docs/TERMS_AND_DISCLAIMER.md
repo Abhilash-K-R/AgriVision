@@ -35,7 +35,7 @@ Non-tomato crops (such as potato, pepper, corn, or weeds) and ambiguous captures
 
 Users are explicitly informed that:
 - The underlying MobileNetV2 model was trained on the **PlantVillage** dataset, where individual leaves are photographed against controlled lab backgrounds under even lighting.
-- Real smartphone photographs taken outdoors feature soil, shadows, water droplets, overlapping stems, and motion blur. Real-world field accuracy is typically lower than lab validation accuracy (81.50%), which is why every prediction includes an explicit confidence gauge and human verification prompt.
+- Real smartphone photographs taken outdoors feature soil, shadows, water droplets, overlapping stems, and motion blur. Real-world field accuracy is typically lower than lab validation accuracy (95.40% on held-out single-leaf studio validation images), which is why every prediction includes an explicit confidence gauge and human verification prompt.
 
 ---
 

@@ -172,10 +172,9 @@ async def predict(
     ts = datetime.now(timezone.utc)
     rejection_msg = (
         (
-            f"Not recognized as a tomato plant (confidence: {round(confidence * 100)}% "
-            f"vs {int(settings.confidence_threshold * 100)}% threshold). "
-            "AgriVision exclusively analyzes tomato plants. Please upload a clear "
-            "photo of a tomato leaf to proceed with diagnosis."
+            f"Inconclusive scan ({round(confidence * 100)}% vs "
+            f"{int(settings.confidence_threshold * 100)}% required). "
+            "Zoom closely on ONE well-lit tomato leaf; non-tomato plants are rejected."
         )
         if rejected
         else None

@@ -10,7 +10,7 @@ This checklist strictly distinguishes **verified engineering gates** from **live
 - [x] **Backend Static Analysis:** `ruff check backend/`, `ruff format --check backend/`, and `mypy --config-file backend/pyproject.toml backend/app` pass with zero errors.
 - [x] **Backend Automated Tests & Coverage:** `pytest backend/tests` passes (**42/42 tests**, **92.94% coverage** vs. 60% minimum gate), covering happy paths, security/EXIF/magic-bytes, DB pooling/retention, ML checksums, observability, `<2s` SLA performance, concurrency, rate-limiting, and `production` `503` failover.
 - [x] **Frontend Automated Tests & Build:** `npm test` (`6/6` Node 24 native unit tests), `npm run lint` (`ESLint` clean), `npm run typecheck` (`tsc --noEmit` clean), and `npm run build` (`vite build`) pass cleanly.
-- [x] **ML Scope & Safety:** 10 tomato categories verified (`ml/evaluate_model.py`: `81.50%` held-out validation accuracy, `100.00%` out-of-scope rejection at `0.70` threshold, `49.19ms` mean CPU latency, SHA-256 verified).
+- [x] **ML Scope & Safety:** 10 tomato categories verified (`ml/evaluate_model.py`: `95.40%` held-out validation accuracy across 500 stratified images, `87.00%` tomato coverage and `99.08%` accepted accuracy at `0.70`, `100.00%` distractor rejection, `54.94ms` mean CPU latency, SHA-256 verified).
 - [x] **Security & Privacy Alignment:** Magic-byte MIME checks, 16MP bounds, EXIF/GPS stripping, rate limits (`5/min`, `20/min`, `30/min`), OWASP headers, `.env.example` contract up to date.
 - [x] **Trust & Legal Documentation:** `docs/PRIVACY_POLICY.md`, `docs/TERMS_AND_DISCLAIMER.md`, `docs/data-retention.md`, `docs/model-card.md`, `docs/runbook.md`, and `docs/adr/0001`–`0021` complete.
 
