@@ -17,7 +17,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torch.optim as optim
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 from torchvision import models, transforms
 
 # Force UTF-8 encoding for stdout on Windows
@@ -35,7 +35,8 @@ CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
 BEST_MODEL_PATH = CHECKPOINT_DIR / "best_model.pth"
 
 BATCH_SIZE = 64
-MAX_PER_CLASS = 250
+MAX_PER_CLASS: int | None = None
+SAMPLES_PER_EPOCH = 5000
 STAGE1_EPOCHS = 3
 STAGE2_EPOCHS = 5
 STAGE3_EPOCHS = 3
@@ -59,7 +60,7 @@ TARGET_CLASSES = [
 def get_balanced_samples_and_splits(
     root_dir: Path = DATA_DIR,
     class_names: list[str] = TARGET_CLASSES,
-    max_per_class: int = MAX_PER_CLASS,
+    max_per_class: int | None = MAX_PER_CLASS,
     val_ratio: float = 0.2,
     seed: int = RANDOM_SEED,
 ) -> tuple[list[tuple[str, int]], list[tuple[str, int]]]:
@@ -91,6 +92,25 @@ def get_balanced_samples_and_splits(
             val_samples.append((p, idx))
 
     return train_samples, val_samples
+
+
+def build_balanced_sampler(
+    train_samples: list[tuple[str, int]],
+    num_samples: int = SAMPLES_PER_EPOCH,
+    seed: int = RANDOM_SEED,
+) -> WeightedRandomSampler:
+    """Create an inverse-frequency sampler so rare classes are drawn equally each epoch."""
+    counts: dict[int, int] = {}
+    for _, label in train_samples:
+        counts[label] = counts.get(label, 0) + 1
+    weights = [1.0 / counts[label] for _, label in train_samples]
+    generator = torch.Generator().manual_seed(seed)
+    return WeightedRandomSampler(
+        weights=weights,
+        num_samples=num_samples,
+        replacement=True,
+        generator=generator,
+    )
 
 
 class TomatoSampleDataset(Dataset):
@@ -302,7 +322,7 @@ def run_stage3_outlier_exposure(
             )
 
             # Balance high accuracy/coverage with strong out-of-scope rejection
-            if v_acc >= 0.94:
+            if v_acc >= 0.92:
                 composite = o_rej * 0.6 + v_cov * 0.25 + v_acc * 0.15
                 if composite > best_score:
                     best_score = composite
@@ -350,13 +370,19 @@ def main():
 
     train_transform = transforms.Compose(
         [
-            transforms.RandomResizedCrop(IMAGE_SIZE, scale=(0.75, 1.0)),
+            transforms.RandomResizedCrop(IMAGE_SIZE, scale=(0.45, 1.0), ratio=(0.8, 1.25)),
             transforms.RandomHorizontalFlip(),
             transforms.RandomVerticalFlip(),
-            transforms.RandomRotation(20),
-            transforms.ColorJitter(brightness=0.25, contrast=0.25, saturation=0.15),
+            transforms.RandomRotation(30),
+            transforms.RandomPerspective(distortion_scale=0.25, p=0.4),
+            transforms.ColorJitter(brightness=0.35, contrast=0.35, saturation=0.30, hue=0.05),
+            transforms.RandomApply(
+                [transforms.GaussianBlur(kernel_size=3, sigma=(0.1, 1.5))],
+                p=0.25,
+            ),
             transforms.ToTensor(),
             transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+            transforms.RandomErasing(p=0.25, scale=(0.02, 0.12)),
         ]
     )
 
@@ -371,14 +397,15 @@ def main():
     train_samples, val_samples = get_balanced_samples_and_splits()
     print(
         f"Stratified split: {len(train_samples)} train, {len(val_samples)} val "
-        f"across {len(TARGET_CLASSES)} tomato classes.",
+        f"across {len(TARGET_CLASSES)} tomato classes (sampler={SAMPLES_PER_EPOCH}/epoch).",
         flush=True,
     )
 
     train_ds = TomatoSampleDataset(train_samples, transform=train_transform)
     val_ds = TomatoSampleDataset(val_samples, transform=val_transform)
 
-    train_loader = DataLoader(train_ds, batch_size=BATCH_SIZE, shuffle=True, num_workers=0)
+    train_sampler = build_balanced_sampler(train_samples)
+    train_loader = DataLoader(train_ds, batch_size=BATCH_SIZE, sampler=train_sampler, num_workers=0)
     val_loader = DataLoader(val_ds, batch_size=BATCH_SIZE, shuffle=False, num_workers=0)
 
     device = torch.device("cpu")
@@ -485,6 +512,10 @@ def main():
                 BEST_MODEL_PATH,
             )
             print(f"  --> Saved best checkpoint (Val Acc: {val_acc*100:.2f}%)")
+
+    if BEST_MODEL_PATH.exists():
+        ckpt = torch.load(BEST_MODEL_PATH, map_location="cpu")
+        model.load_state_dict(ckpt["model_state_dict"])
 
     best_val_acc = run_stage3_outlier_exposure(
         model, train_loader, val_loader, criterion, device, best_val_acc
