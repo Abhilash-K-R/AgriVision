@@ -7,7 +7,10 @@ import {
   TOMATO_DISEASE_CLASSES,
   TRUST_DISCLOSURES,
 } from "../src/utils/diseaseMetadata.ts";
-import { compressImageForUpload } from "../src/utils/imageCompressor.ts";
+import {
+  compressImageForUpload,
+  prepareImageForSelection,
+} from "../src/utils/imageCompressor.ts";
 
 test("TOMATO_DISEASE_CLASSES contains all 10 supported tomato conditions", () => {
   assert.equal(TOMATO_DISEASE_CLASSES.length, 10);
@@ -64,6 +67,29 @@ test("compressImageForUpload skips small files, SVG/GIF, and falls back in non-D
   });
   const resNodeFallback = await compressImageForUpload(largeJpg);
   assert.equal(resNodeFallback, largeJpg);
+});
+
+test("prepareImageForSelection compresses >5MB photos before checking upload limit", async () => {
+  const bigPhonePhoto = new File([new Uint8Array(8 * 1024 * 1024)], "camera.jpg", {
+    type: "image/jpeg",
+  });
+  const compressedStub = new File([new Uint8Array(150 * 1024)], "camera.jpg", {
+    type: "image/jpeg",
+  });
+
+  const accepted = await prepareImageForSelection(bigPhonePhoto, async () => compressedStub);
+  assert.equal(accepted.error, undefined);
+  assert.equal(accepted.file, compressedStub);
+
+  const incompressibleFile = new File([new Uint8Array(6 * 1024 * 1024)], "huge.png", {
+    type: "image/png",
+  });
+  const rejected = await prepareImageForSelection(
+    incompressibleFile,
+    async (f) => f
+  );
+  assert.equal(rejected.file, undefined);
+  assert.match(rejected.error ?? "", /5 MB/i);
 });
 
 test("api client parses successful responses and propagates ApiError cleanly", async () => {

@@ -109,3 +109,35 @@ export async function compressImageForUpload(
     img.src = objectUrl;
   });
 }
+
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+export const MAX_RAW_SELECTION_BYTES = 25 * 1024 * 1024;
+
+export interface PreparedSelectionResult {
+  file?: File;
+  error?: string;
+}
+
+/**
+ * Validates image MIME type, compresses large smartphone captures first,
+ * and enforces the 5 MB backend upload limit on the processed payload.
+ */
+export async function prepareImageForSelection(
+  file: File,
+  compressor: (input: File) => Promise<File> = compressImageForUpload
+): Promise<PreparedSelectionResult> {
+  if (!file.type.startsWith("image/")) {
+    return { error: "Please select an image file." };
+  }
+
+  if (file.size > MAX_RAW_SELECTION_BYTES) {
+    return { error: "Raw image is too large to process (max 25 MB)." };
+  }
+
+  const processed = await compressor(file);
+  if (processed.size > MAX_UPLOAD_BYTES) {
+    return { error: "Image must be 5 MB or smaller." };
+  }
+
+  return { file: processed };
+}
