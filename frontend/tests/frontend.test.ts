@@ -11,6 +11,7 @@ import {
   compressImageForUpload,
   prepareImageForSelection,
 } from "../src/utils/imageCompressor.ts";
+import { getOrCreateSessionId } from "../src/utils/session.ts";
 
 test("TOMATO_DISEASE_CLASSES contains all 10 supported tomato conditions", () => {
   assert.equal(TOMATO_DISEASE_CLASSES.length, 10);
@@ -134,4 +135,21 @@ test("api client parses successful responses and propagates ApiError cleanly", a
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("getOrCreateSessionId persists anonymous session ID and handles missing storage", () => {
+  assert.equal(getOrCreateSessionId(null), null);
+
+  const mem = new Map<string, string>();
+  const mockStorage = {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      mem.set(k, v);
+    },
+  };
+
+  const first = getOrCreateSessionId(mockStorage);
+  assert.ok(first && first.length >= 8);
+  const second = getOrCreateSessionId(mockStorage);
+  assert.equal(second, first);
 });
