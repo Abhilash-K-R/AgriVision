@@ -5,6 +5,7 @@ import type {
   PredictionHistoryResponse,
 } from "../types/index.ts";
 import { compressImageForUpload } from "../utils/imageCompressor.ts";
+import { getOrCreateSessionId } from "../utils/session.ts";
 
 const API_BASE =
   typeof import.meta.env !== "undefined" && import.meta.env.VITE_API_URL
@@ -51,8 +52,14 @@ export const api = {
     const form = new FormData();
     form.append("image", compressed);
 
+    const sessionId = getOrCreateSessionId();
+    const headers: Record<string, string> = sessionId
+      ? { "X-Session-ID": sessionId }
+      : {};
+
     const res = await fetch(`${API_BASE}${API_PREFIX}/predict`, {
       method: "POST",
+      headers,
       body: form,
       credentials: "omit",
     });
@@ -70,9 +77,14 @@ export const api = {
   },
 
   async history(page = 1, pageSize = 20): Promise<PredictionHistoryResponse> {
+    const sessionId = getOrCreateSessionId();
+    const headers: Record<string, string> = sessionId
+      ? { "X-Session-ID": sessionId }
+      : {};
+
     const res = await fetch(
       `${API_BASE}${API_PREFIX}/history?page=${page}&page_size=${pageSize}`,
-      { method: "GET", credentials: "omit" }
+      { method: "GET", headers, credentials: "omit" }
     );
     return handleResponse<PredictionHistoryResponse>(res);
   },

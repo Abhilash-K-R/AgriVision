@@ -66,6 +66,12 @@ class Prediction(Base):
         index=True,
         comment="SHA-256 hash of image for deduplication",
     )
+    session_id: Mapped[str | None] = mapped_column(
+        String(64),
+        nullable=True,
+        index=True,
+        comment="Anonymous browser session identifier for scoped history",
+    )
 
     # Relationship to feedback
     feedback: Mapped[Feedback | None] = relationship(
