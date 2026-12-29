@@ -217,6 +217,7 @@ async def predict(
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                     detail="Database unavailable for storing prediction",
                 ) from e
+            await db.rollback()
             logger.warning(
                 f"Could not persist prediction to database (dev fallback active): {e}"
             )
@@ -259,6 +260,7 @@ async def submit_feedback(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Database unavailable for storing feedback",
             ) from e
+        await db.rollback()
         logger.warning(
             f"Could not persist feedback to database (dev fallback active): {e}"
         )
@@ -303,6 +305,7 @@ async def get_history(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Database unavailable for retrieving history",
             ) from e
+        await db.rollback()
         logger.warning(
             f"Could not retrieve history from database (dev fallback active): {e}"
         )
