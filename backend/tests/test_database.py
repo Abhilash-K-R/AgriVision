@@ -237,3 +237,58 @@ async def test_session_scoped_history_isolation() -> None:
                 assert h_all.json()["total_count"] == 2
     finally:
         app.dependency_overrides.clear()
+        from backend.app.core.rate_limit import limiter
+
+        limiter.reset()
+
+
+async def test_dev_fallback_rolls_back_dirty_session() -> None:
+    """Verify dev fallback calls db.rollback() to avoid PendingRollbackError."""
+    from io import BytesIO
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    from backend.app.db.database import get_db
+    from backend.main import app
+    from httpx import ASGITransport, AsyncClient
+    from PIL import Image
+
+    failing_session = MagicMock()
+    failing_session.add = MagicMock()
+    failing_session.commit = AsyncMock(
+        side_effect=RuntimeError("password authentication failed for user")
+    )
+    failing_session.rollback = AsyncMock()
+
+    async def override_get_db():
+        yield failing_session
+
+    buf = BytesIO()
+    Image.new("RGB", (64, 64), (40, 140, 40)).save(buf, format="JPEG")
+    img_bytes = buf.getvalue()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with (
+            patch(
+                "backend.app.services.inference.InferenceService.predict",
+                return_value=("healthy", 0.95),
+            ),
+            patch(
+                "backend.app.services.inference.InferenceService.get_all_probabilities",
+                return_value={"healthy": 0.95},
+            ),
+        ):
+            async with AsyncClient(
+                transport=ASGITransport(app=app), base_url="http://test"
+            ) as client:
+                res = await client.post(
+                    "/api/v1/predict",
+                    files={"image": ("leaf.jpg", img_bytes, "image/jpeg")},
+                )
+                assert res.status_code == 200
+                failing_session.rollback.assert_awaited_once()
+    finally:
+        app.dependency_overrides.clear()
+        from backend.app.core.rate_limit import limiter
+
+        limiter.reset()
