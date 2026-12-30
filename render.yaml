@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: agrivision-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    preDeployCommand: alembic -c backend/alembic.ini upgrade head
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: EXPECTED_MODEL_CHECKSUM
+        value: b01894649ff355820534a8d297fe34e78cab1b3343b943d5218475f335c14680
+      - key: LOG_FORMAT
+        value: json
+      - key: LOG_LEVEL
+        value: INFO
+      - key: CONFIDENCE_THRESHOLD
+        value: "0.70"
+      - key: MAX_IMAGE_SIZE_MB
+        value: "5"
+      - key: DATA_RETENTION_DAYS
+        value: "90"

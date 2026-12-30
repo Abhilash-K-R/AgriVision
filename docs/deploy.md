@@ -24,6 +24,7 @@ Per [ADR 0018](adr/0018-pausing-docker-for-native-runtime-simplicity.md), AgriVi
    - **Start Command:** `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
    - **Health Check Path:** `/api/v1/health`
 4. Configure required Environment Variables:
+   - `PYTHON_VERSION=3.12.8`
    - `ENVIRONMENT=production` (enforces fail-fast DB startup, fail-fast checksum verification, and HTTP 503 on DB write failures)
    - `DATABASE_URL=<Neon PostgreSQL connection string>`
    - `CORS_ORIGINS=https://your-vercel-app.vercel.app`
