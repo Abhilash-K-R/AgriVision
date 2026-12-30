@@ -250,3 +250,21 @@ A living record of engineering concepts, definitions, architectural trade-offs, 
 - **Why it matters in industry:** A classifier can boast high accuracy (`81.5%`) yet be completely broken in production if uncalibrated low-magnitude logits cause `95%` of valid user uploads to fall below the `0.70` safety threshold (`4.75%` coverage). Conversely, naive fine-tuning hurts out-of-scope rejection (`66%`), and feeding synthetic OOD noise through active `BatchNorm2d` layers destroys `running_mean`/`running_var` (`ValAcc` plunging from `97%` to `56.4%`). Locking backbone BatchNorm in `.eval()` mode and applying Outlier Exposure on cached embeddings solved all three at once.
 - **Sample Interview Answer:**
   > *"When testing AgriVision locally in the browser, I caught a subtle ML calibration bug: our 10-class model had 81.5% argmax accuracy, yet rejected real PlantVillage leaves at 15% confidence because only 4.75% of leaves exceeded our 0.70 threshold. We refactored `ml/train.py` into a two-stage fine-tuning pipeline reaching 97% validation accuracy, then ran Frozen-BN Outlier Exposure (`model.features.eval()` so synthetic noise couldn't poison BatchNorm stats) to push OOD textures toward uniform entropy. On 500 held-out test images, validation accuracy reached 95.40%, real-leaf coverage jumped 18x from 4.75% to 87.00% (at 99.08% accepted accuracy), and out-of-scope distractor rejection stayed at 100.00%."*
+
+
+---
+
+### Concept 39: `WeightedRandomSampler` & Field-Realistic Augmentations for Imbalanced Vision Datasets
+- **Definition:** Using an inverse-frequency `WeightedRandomSampler` to draw equal class counts per epoch from an imbalanced dataset (`373` vs `3,209` images), paired with aggressive crop/perspective/blur/erasing augmentations that mimic outdoor smartphone photos.
+- **Why it matters:** Simply removing a `MAX_PER_CLASS` cap on an imbalanced dataset causes majority classes (`YellowLeaf__Curl_Virus`, 8.6x larger than `Mosaic_virus`) to dominate gradients, while studio-only crops fail on tilted, shadowed, or partially occluded farm photos.
+- **Sample Interview Answer:**
+  > *"Our full PlantVillage tomato dataset had 16,012 images but an 8.6:1 class imbalance (3,209 Yellow Leaf Curl vs. 373 Mosaic Virus). Instead of undersampling down to 250 images/class and throwing away 85% of our data, I implemented a `WeightedRandomSampler` drawing 5,000 class-balanced samples per epoch alongside field-realistic augmentations (`scale=(0.45, 1.0)` crops, perspective tilt, Gaussian blur, and RandomErasing). Validation accuracy across all 3,207 held-out images climbed to 96.91% with 100% recall on the rare Mosaic Virus class."*
+
+
+---
+
+### Concept 40: Pre-Validation Client Compression & Anonymous Session Scoping (`X-Session-ID`)
+- **Definition:** Running browser `<canvas>` downscaling *before* enforcing upload size caps, and isolating `/history` per browser using an anonymous `localStorage` UUID sent via `X-Session-ID`.
+- **Why it matters:** Checking `5 MB` before compression blocks modern `8–12 MB` phone cameras unnecessarily, while sending a random browser-local `X-Session-ID` isolates user history cleanly without requiring accounts, passwords, or cookies.
+- **Sample Interview Answer:**
+  > *"Our `v1.1` pre-mortem caught two practical UX flaws: 10 MB phone photos were blocked before our canvas compressor could shrink them to 150 KB, and `/history` showed a global feed. We extracted a testable `prepareImageForSelection` helper to compress before the 5 MB check, and added an anonymous `localStorage` UUID (`X-Session-ID`) backed by an indexed nullable column in PostgreSQL—giving farmers private per-device history with zero login friction or PII."*

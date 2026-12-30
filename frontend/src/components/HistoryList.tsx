@@ -40,7 +40,9 @@ export default function HistoryList() {
     <div className="space-y-4">
       <div className="card">
         <h1 className="text-xl font-semibold">Prediction history</h1>
-        <p className="text-sm text-gray-600">Your recent scans and diagnoses.</p>
+        <p className="text-sm text-gray-600">
+          Your recent scans and diagnoses (scoped to this browser session).
+        </p>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}

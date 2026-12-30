@@ -3,6 +3,7 @@
 Handles image uploading, model inference, and database interactions.
 """
 
+import re
 import time
 import uuid
 from typing import Annotated
@@ -34,6 +35,7 @@ from fastapi import (
     APIRouter,
     Depends,
     File,
+    Header,
     HTTPException,
     Query,
     Request,
@@ -46,6 +48,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/api/v1")
 logger = get_logger(__name__)
+_SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+
+
+def _sanitize_session_id(raw: str | None) -> str | None:
+    """Validate optional anonymous browser session IDs without failing requests."""
+    if not raw:
+        return None
+    cleaned = raw.strip()
+    return cleaned if _SESSION_ID_RE.match(cleaned) else None
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -116,6 +127,7 @@ async def predict(
     image: Annotated[UploadFile, File(...)],
     db: Annotated[AsyncSession, Depends(get_db)],
     request: Request,
+    x_session_id: Annotated[str | None, Header(alias="X-Session-ID")] = None,
 ) -> DiagnosisResponse:
     """Run disease diagnosis on uploaded image."""
     # Validate file size
@@ -180,6 +192,8 @@ async def predict(
         else None
     )
 
+    session_id = _sanitize_session_id(x_session_id)
+
     # Persist to database if available
     if db is not None:
         try:
@@ -191,6 +205,7 @@ async def predict(
                 rejection_reason=rejection_msg,
                 care_advice=care_advice,
                 image_hash=img_hash,
+                session_id=session_id,
                 timestamp=ts,
             )
             db.add(prediction)
@@ -202,6 +217,7 @@ async def predict(
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                     detail="Database unavailable for storing prediction",
                 ) from e
+            await db.rollback()
             logger.warning(
                 f"Could not persist prediction to database (dev fallback active): {e}"
             )
@@ -244,6 +260,7 @@ async def submit_feedback(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Database unavailable for storing feedback",
             ) from e
+        await db.rollback()
         logger.warning(
             f"Could not persist feedback to database (dev fallback active): {e}"
         )
@@ -258,15 +275,24 @@ async def get_history(
     db: Annotated[AsyncSession, Depends(get_db)],
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    session_id: Annotated[str | None, Query(max_length=64)] = None,
+    x_session_id: Annotated[str | None, Header(alias="X-Session-ID")] = None,
 ) -> PredictionHistoryResponse:
-    """Retrieve prediction history."""
+    """Retrieve prediction history, scoped to anonymous session_id when provided."""
     response.headers["Cache-Control"] = "private, no-cache, no-store, must-revalidate"
+    active_session_id = _sanitize_session_id(session_id or x_session_id)
     try:
-        total = await db.scalar(select(func.count(PredictionModel.id)))
+        count_stmt = select(func.count(PredictionModel.id))
+        stmt = select(PredictionModel)
+        if active_session_id is not None:
+            count_stmt = count_stmt.where(
+                PredictionModel.session_id == active_session_id
+            )
+            stmt = stmt.where(PredictionModel.session_id == active_session_id)
 
+        total = await db.scalar(count_stmt)
         stmt = (
-            select(PredictionModel)
-            .order_by(PredictionModel.timestamp.desc())
+            stmt.order_by(PredictionModel.timestamp.desc())
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
@@ -279,6 +305,7 @@ async def get_history(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Database unavailable for retrieving history",
             ) from e
+        await db.rollback()
         logger.warning(
             f"Could not retrieve history from database (dev fallback active): {e}"
         )

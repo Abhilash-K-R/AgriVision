@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Camera, Upload, RefreshCw } from 'lucide-react';
 import { api } from '../services/api';
+import { prepareImageForSelection } from '../utils/imageCompressor';
 import type { DiagnosisResponse } from '../types';
 import LoadingSpinner from './LoadingSpinner';
 import ErrorBanner from './ErrorBanner';
@@ -24,20 +25,18 @@ export default function CameraCapture() {
     };
   }, [previewUrl]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setError('Please select an image file.');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Image must be 5 MB or smaller.');
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
+
+    const prepared = await prepareImageForSelection(rawFile);
+    if (prepared.error || !prepared.file) {
+      setError(prepared.error ?? 'Unable to process selected image.');
       return;
     }
 
-    setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
+    setSelectedFile(prepared.file);
+    setPreviewUrl(URL.createObjectURL(prepared.file));
     setResult(null);
     setError(null);
   };
@@ -87,7 +86,7 @@ export default function CameraCapture() {
             </div>
             <div>
               <h3 className="font-semibold text-text">Upload or Capture Leaf</h3>
-              <p className="text-xs text-text-secondary mt-1">Supports JPG, PNG (Max 5MB)</p>
+              <p className="text-xs text-text-secondary mt-1">Supports JPG, PNG, WebP (auto-compressed to fit 5 MB)</p>
             </div>
             <div className="flex gap-3 justify-center pt-2">
               <button

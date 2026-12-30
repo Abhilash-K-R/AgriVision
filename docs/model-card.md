@@ -6,11 +6,11 @@
 - **Model Name:** AgriVision MobileNetV2 10-Class Tomato Classifier (Calibrated Two-Stage + Frozen-BN Outlier Exposure)
 - **Model Version:** `v1.0.0-tomato10`
 - **Model Artifact:** `ml/models/agrivision_mobilenetv2.onnx`
-- **Cryptographic SHA-256 Checksum:** `acf09345d6ffc58a57aaac0f0cb2a783ecb76efcac1d7f2f3be5e973cacc594f`
+- **Cryptographic SHA-256 Checksum:** `b01894649ff355820534a8d297fe34e78cab1b3343b943d5218475f335c14680`
 - **Backbone Architecture:** MobileNetV2 (`features[14:]` fine-tuned + `nn.Softmax(dim=1)` activation head)
 - **Parameters:** ~2.23 Million Parameters (~8.8 MB ONNX serialization)
 - **Task:** 10-class multi-category classification of tomato foliage (9 diseases + 1 healthy reference condition)
-- **Runtime Target:** CPU execution via ONNX Runtime (`54.94 ms` mean latency per request)
+- **Runtime Target:** CPU execution via ONNX Runtime (`5.99 ms` mean latency per request)
 
 ---
 
@@ -35,27 +35,27 @@ The model evaluates tomato foliage across 10 distinct health states matching sta
 
 ## 3. Quantitative Evaluation Benchmarks
 
-*Evaluated on 500 stratified held-out validation images (50 per class) using fixed random seed 42 via `ml/evaluate_model.py`.*
+*Evaluated on all 3,207 stratified held-out validation images (20% of the full 16,012-image tomato dataset) using fixed random seed 42 via `ml/evaluate_model.py`.*
 
-- **Overall Validation Accuracy:** **95.40%**
-- **Tomato Leaf Coverage (@ 0.70 Threshold):** **87.00%** (**99.08%** accuracy on accepted tomato leaves)
-- **Out-of-Scope Rejection Rate (@ 0.70 Threshold):** **100.00%** (100/100 synthetic non-leaf distractors safely rejected)
-- **Mean Inference Latency (CPU):** **54.94 ms** (P95: **70.83 ms**, easily meeting the <2s SLA)
+- **Overall Validation Accuracy:** **96.91%**
+- **Stage 3 Tomato Leaf Coverage (@ 0.70 Threshold):** **93.50%**
+- **Out-of-Scope Rejection Rate (@ 0.70 Threshold):** **99.00%** (99/100 synthetic non-leaf distractors safely rejected)
+- **Mean Inference Latency (CPU):** **5.99 ms** (P95: **7.32 ms**, easily meeting the <2s SLA)
 
 ### Per-Class Performance Table
 
 | Condition | Precision | Recall | F1-Score | Validation Support |
 | :--- | :---: | :---: | :---: | :---: |
-| **Bacterial Spot** | 0.96 | 0.96 | 0.96 | 50 |
-| **Early Blight** | 0.94 | 0.90 | 0.92 | 50 |
-| **Healthy** | 0.94 | 1.00 | 0.97 | 50 |
-| **Late Blight** | 0.92 | 0.94 | 0.93 | 50 |
-| **Leaf Mold** | 1.00 | 0.90 | 0.95 | 50 |
-| **Septoria Leaf Spot** | 0.89 | 1.00 | 0.94 | 50 |
-| **Spider Mites** | 0.98 | 0.98 | 0.98 | 50 |
-| **Target Spot** | 0.94 | 0.92 | 0.93 | 50 |
-| **Mosaic Virus** | 0.98 | 1.00 | 0.99 | 50 |
-| **Yellow Leaf Curl Virus** | 1.00 | 0.94 | 0.97 | 50 |
+| **Bacterial Spot** | 0.95 | 0.96 | 0.96 | 426 |
+| **Early Blight** | 0.93 | 0.94 | 0.93 | 200 |
+| **Healthy** | 0.99 | 1.00 | 1.00 | 319 |
+| **Late Blight** | 0.98 | 0.96 | 0.97 | 382 |
+| **Leaf Mold** | 1.00 | 0.97 | 0.98 | 191 |
+| **Septoria Leaf Spot** | 0.94 | 0.99 | 0.97 | 355 |
+| **Spider Mites** | 0.95 | 0.99 | 0.97 | 336 |
+| **Target Spot** | 0.96 | 0.94 | 0.95 | 281 |
+| **Mosaic Virus** | 0.96 | 1.00 | 0.98 | 75 |
+| **Yellow Leaf Curl Virus** | 1.00 | 0.96 | 0.98 | 642 |
 
 ---
 

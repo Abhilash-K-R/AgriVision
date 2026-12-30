@@ -65,7 +65,7 @@ class Settings(BaseSettings):
         description="Path to ONNX model file",
     )
     expected_model_checksum: str | None = Field(
-        default="acf09345d6ffc58a57aaac0f0cb2a783ecb76efcac1d7f2f3be5e973cacc594f",
+        default="b01894649ff355820534a8d297fe34e78cab1b3343b943d5218475f335c14680",
         description="Expected SHA-256 checksum of the ONNX model file for integrity",
     )
 
