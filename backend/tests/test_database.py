@@ -23,6 +23,23 @@ def test_get_async_database_url_conversion() -> None:
     # Already async should remain untouched
     assert get_async_database_url(async_url) == async_url
 
+    # Neon URLs strip asyncpg-unsupported sslmode/channel_binding query params
+    neon_url = (
+        "postgresql://user:pass@ep-cool-123-pooler.us-east-2.aws.neon.tech"
+        "/neondb?sslmode=require&channel_binding=require"
+    )
+    assert get_async_database_url(neon_url) == (
+        "postgresql+asyncpg://user:pass@ep-cool-123-pooler.us-east-2.aws.neon.tech/neondb"
+    )
+
+    with (
+        patch.object(settings, "environment", "production"),
+        patch.object(settings, "database_url", neon_url),
+    ):
+        neon_kwargs = get_engine_kwargs()
+        assert neon_kwargs.get("poolclass") == NullPool
+        assert neon_kwargs.get("connect_args") == {"ssl": "require"}
+
     # Other schemes should remain untouched
     sqlite_url = "sqlite+aiosqlite:///:memory:"
     assert get_async_database_url(sqlite_url) == sqlite_url
