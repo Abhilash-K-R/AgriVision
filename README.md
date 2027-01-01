@@ -2,6 +2,9 @@
 
 > Mobile-first tomato leaf disease diagnostic intelligence for farmers.
 
+**Live App:** https://agri-vision-zeta-ten.vercel.app/  
+**API Health Check:** https://agrivision-api-3zv4.onrender.com/api/v1/health *(Render free tier; first wake may take 30–60s)*
+
 AgriVision allows a grower to photograph a tomato leaf and receive screening across **10 tomato foliage conditions** (9 diseases/pests plus healthy foliage), a confidence score, non-tomato/low-confidence rejection (<70%), and practical next-step guidance.
 
 > **Safety & Privacy:** AgriVision is a tomato-only **decision-support** tool, not a replacement for a certified agronomist. Photos are stripped of EXIF/GPS tags, processed only in RAM, and never saved to disk or object storage. See [PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md) and [TERMS_AND_DISCLAIMER.md](docs/TERMS_AND_DISCLAIMER.md).
